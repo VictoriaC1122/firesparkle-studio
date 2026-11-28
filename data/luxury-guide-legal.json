@@ -1,29 +1,29 @@
 {
-  "updated": "2026-11-05",
+  "updated": "2026-11-28",
   "privacy": [
     [
       "適用範圍與聯絡",
       "Scope and contact",
-      "本政策適用於花火工作室 FireSparkle.Studio（Apple 開發者：Yung Wen Cheng）提供的《名牌指南 Luxury Guide》1.0 本機功能版本。生效日期：2026 年 10 月 29 日；更新日期：2026 年 11 月 5 日。資料或隱私問題請寄至 firesparkle.studio@gmail.com，主旨註明「名牌指南隱私」。",
-      "This policy covers the local-feature version 1.0 of Luxury Guide, provided by FireSparkle.Studio (Apple developer: Yung Wen Cheng). Effective: 29 October 2026; updated: 5 November 2026. Contact firesparkle.studio@gmail.com with “Luxury Guide privacy” in the subject for data or privacy requests."
+      "本政策適用於花火工作室 FireSparkle.Studio（Apple 開發者：Yung Wen Cheng）提供的《名牌指南 Luxury Guide》1.1 本機功能與 Pro 版本。生效日期：2026 年 10 月 29 日；更新日期：2026 年 11 月 28 日。資料或隱私問題請寄至 firesparkle.studio@gmail.com，主旨註明「名牌指南隱私」。",
+      "This policy covers the local-feature and Pro version 1.1 of Luxury Guide, provided by FireSparkle.Studio (Apple developer: Yung Wen Cheng). Effective: 29 October 2026; updated: 28 November 2026. Contact firesparkle.studio@gmail.com with “Luxury Guide privacy” in the subject for data or privacy requests."
     ],
     [
       "保存在裝置上的資料",
       "Data stored on your device",
-      "你不必建立帳號即可使用。暱稱（選填）、語言、幣別、地區、外觀、興趣、收藏、個人單品與筆記、課程進度、測驗答案、分數及學習紀錄保存在 App 的本機資料區。搜尋字詞、選購條件及價格試算輸入用於當次操作，App 不會把這些內容傳至工作室伺服器。目前未啟用帳號登入、開發者雲端同步、遠端 AI、廣告或第三方行為分析 SDK；我們不販售個人資料，也不進行跨 App 廣告追蹤。",
-      "No account is required. Your optional display name, language, currency, region, appearance, interests, saved items, collection notes, course progress, quiz answers, scores and learning records are stored in the app’s local storage. Search text, buying preferences and manual price inputs are used for the current interaction and are not uploaded to studio servers. Developer accounts, cloud sync, remote AI, advertising and third-party behavioral analytics SDKs are not enabled in this version. We do not sell personal data or perform cross-app advertising tracking."
+      "你不必建立帳號即可使用。暱稱（選填）、語言、幣別、地區、外觀、興趣、收藏、個人單品與筆記、品牌研究筆記、標籤、記憶卡複習排程、課程進度、測驗答案、分數及學習紀錄保存在 App 的本機資料區。搜尋字詞、選購條件及價格試算輸入用於當次操作，App 不會把這些內容傳至工作室伺服器。目前未啟用帳號登入、開發者雲端同步、遠端 AI、廣告或第三方行為分析 SDK；我們不販售個人資料，也不進行跨 App 廣告追蹤。",
+      "No account is required. Your optional display name, language, currency, region, appearance, interests, saved items, collection notes, brand research notes, tags, recall schedules, course progress, quiz answers, scores and learning records are stored in the app’s local storage. Search text, buying preferences and manual price inputs are used for the current interaction and are not uploaded to studio servers. Developer accounts, cloud sync, remote AI, advertising and third-party behavioral analytics SDKs are not enabled in this version. We do not sell personal data or perform cross-app advertising tracking."
     ],
     [
       "地圖、外部網站與 Apple 服務",
       "Maps, external websites and Apple services",
-      "開啟地圖或送出店家搜尋時，Apple MapKit 會連線取得地圖與搜尋結果；你輸入的地點或店名會交由 Apple 處理，連線亦可能涉及 IP 位址、裝置及技術資訊。App 不要求 GPS 定位權限，也不建立你的移動紀錄。點開品牌官網、資料來源、支援或法律頁面後，該網站依自己的隱私規則處理連線資料。請勿在地圖搜尋輸入不必要的個人資料。此免費版本不提供 App 內購買或訂閱，也不查詢或恢復 Apple 購買紀錄。",
-      "Opening maps or submitting a boutique search connects to Apple MapKit. Apple processes the place or business name you enter, and connections may involve IP addresses, device details and technical information. The app does not request GPS permission or create a movement history. Brand, source, support and legal websites handle visits under their own policies. Avoid entering unnecessary personal details in map searches. This free version has no in-app purchases or subscriptions and does not query or restore Apple purchase records."
+      "開啟地圖或送出店家搜尋時，Apple MapKit 會連線取得地圖與搜尋結果；你輸入的地點或店名會交由 Apple 處理，連線亦可能涉及 IP 位址、裝置及技術資訊。App 不要求 GPS 定位權限，也不建立你的移動紀錄。點開品牌官網、資料來源、支援或法律頁面後，該網站依自己的隱私規則處理連線資料。請勿在地圖搜尋輸入不必要的個人資料。1.1 版本支援可選購的 Pro 一次解鎖。Apple StoreKit 處理商品價格查詢、購買、恢復與簽章交易驗證；App 會在啟動及回到前景時確認有效購買資格。工作室不取得付款卡號、不架設購買驗證伺服器，也不接收研究筆記。",
+      "Opening maps or submitting a boutique search connects to Apple MapKit. Apple processes the place or business name you enter, and connections may involve IP addresses, device details and technical information. The app does not request GPS permission or create a movement history. Brand, source, support and legal websites handle visits under their own policies. Avoid entering unnecessary personal details in map searches. Version 1.1 supports an optional one-time Pro unlock. Apple StoreKit handles product prices, purchases, restoration and signed transaction verification. The app checks current purchase entitlement at launch and when returning to the foreground. The studio does not receive payment-card details, operate a purchase-verification server, or receive research notes."
     ],
     [
       "提醒與資料分享",
       "Reminders and sharing",
-      "學習提醒只在你選擇開啟並允許通知後，由裝置排程本機通知；不使用開發者推播伺服器。你可以在 App 或 iOS 設定關閉。匯出功能會在裝置產生含個人設定、收藏與學習資料的檔案；若原始儲存資料損壞，匯出亦可能包含供復原的原始資料。分享單品比較或匯出檔案時，只有你選取的分享目的地會接收你主動分享的內容。請先檢查檔案，並自行管理已寄送或儲存的副本。",
-      "Learning reminders are scheduled locally only after you enable them and grant notification permission. We do not operate a push-notification server for this feature. Disable reminders in the app or iOS Settings. Export creates an on-device file containing your preferences, saved items and learning records; damaged storage may also be included as recovery data. Sharing a comparison or export sends the selected content to the destination you choose. Check files before sharing and manage copies you have sent or saved."
+      "學習提醒只在你選擇開啟並允許通知後，由裝置排程本機通知；不使用開發者推播伺服器。你可以在 App 或 iOS 設定關閉。匯出功能會在裝置產生含個人設定、收藏、研究筆記與學習資料的檔案；Pro 亦可產生含個人筆記的品牌研究 PDF；若原始儲存資料損壞，匯出亦可能包含供復原的原始資料。分享單品比較或匯出檔案時，只有你選取的分享目的地會接收你主動分享的內容。請先檢查檔案，並自行管理已寄送或儲存的副本。",
+      "Learning reminders are scheduled locally only after you enable them and grant notification permission. We do not operate a push-notification server for this feature. Disable reminders in the app or iOS Settings. Export creates an on-device file containing your preferences, saved items, research notes and learning records; Pro can also generate a brand dossier PDF containing your notes; damaged storage may also be included as recovery data. Sharing a comparison or export sends the selected content to the destination you choose. Check files before sharing and manage copies you have sent or saved."
     ],
     [
       "聯絡支援、保存與服務供應者",
@@ -48,14 +48,14 @@
     [
       "服務與適用文件",
       "Service and applicable documents",
-      "本條款適用於花火工作室 FireSparkle.Studio（Apple 開發者：Yung Wen Cheng）提供的《名牌指南 Luxury Guide》。生效日期：2026 年 10 月 29 日；更新日期：2026 年 11 月 5 日。App Store 取得之 App 授權依 Apple 標準使用者授權合約（Standard EULA）；本頁補充本服務的使用方式，不排除強制適用的消費者權益或開放原始碼授權。",
-      "These terms cover Luxury Guide provided by FireSparkle.Studio (Apple developer: Yung Wen Cheng). Effective: 29 October 2026; updated: 5 November 2026. Apps obtained through the App Store are licensed under Apple’s Standard EULA. This page supplements service-use information without limiting mandatory consumer rights or open-source licenses."
+      "本條款適用於花火工作室 FireSparkle.Studio（Apple 開發者：Yung Wen Cheng）提供的《名牌指南 Luxury Guide》。生效日期：2026 年 10 月 29 日；更新日期：2026 年 11 月 28 日。App Store 取得之 App 授權依 Apple 標準使用者授權合約（Standard EULA）；本頁補充本服務的使用方式，不排除強制適用的消費者權益或開放原始碼授權。",
+      "These terms cover Luxury Guide provided by FireSparkle.Studio (Apple developer: Yung Wen Cheng). Effective: 29 October 2026; updated: 28 November 2026. Apps obtained through the App Store are licensed under Apple’s Standard EULA. This page supplements service-use information without limiting mandatory consumer rights or open-source licenses."
     ],
     [
       "可用功能與教育用途",
       "Available features and educational use",
-      "目前版本提供品牌與創辦人介紹、單品系列圖鑑與比較、課程、詞彙、測驗、本機收藏與筆記、手動價格試算、選購參考和地圖搜尋。內容供一般教育與參考，不是商品鑑定、投資、法律或稅務專業意見。App 不販售、代購、預訂或保證商品，也不提供官方認證。部分內容為入門整理，可能有錯誤、缺漏或未及更新；請查看所附來源並向相關品牌確認重要資訊。",
-      "The current version provides brand and founder introductions, product-family references and comparisons, lessons, glossary entries, quizzes, local saves and notes, manual price scenarios, buying guidance and map search. Content is general educational information, not authentication, investment, legal or tax advice. The app does not sell, source, reserve or guarantee products, or issue official certifications. Introductory content can contain errors, omissions or outdated information; consult cited sources and brands for important details."
+      "1.1 版本提供品牌與創辦人介紹、單品系列圖鑑與比較、課程、詞彙、測驗、本機收藏與筆記、手動價格試算、選購參考和地圖搜尋。內容供一般教育與參考，不是商品鑑定、投資、法律或稅務專業意見。App 不販售、代購、預訂或保證商品，也不提供官方認證。部分內容為入門整理，可能有錯誤、缺漏或未及更新；請查看所附來源並向相關品牌確認重要資訊。",
+      "Version 1.1 provides brand and founder introductions, product-family references and comparisons, lessons, glossary entries, quizzes, local saves and notes, manual price scenarios, buying guidance and map search. Content is general educational information, not authentication, investment, legal or tax advice. The app does not sell, source, reserve or guarantee products, or issue official certifications. Introductory content can contain errors, omissions or outdated information; consult cited sources and brands for important details."
     ],
     [
       "價格與店家結果",
@@ -76,10 +76,10 @@
       "See the app Privacy Policy for personal-data handling. You retain rights in your notes and personal content and should have permission to use anything you enter or share. Do not use the app or support mailbox for unlawful activity, infringement, harassment or disruption. You may stop using the app at any time. Export records you need before erasing data or removing the app. The studio cannot guarantee recovery of lost local records."
     ],
     [
-      "費用、Apple 服務與未啟用項目",
-      "Charges, Apple services and unavailable features",
-      "目前正式版本不提供付費訂閱購買；Pro、雲端同步、遠端 AI、即時價格與價格提醒不得視為已提供的付費服務。未來若推出收費功能，會在購買前明確列出可用服務、價格、期間及取消方式，依 App Store 當時顯示與你的確認為準。Apple 處理其商店交易、退款及訂閱管理；刪除 App 不會取消任何既有 Apple 訂閱。外部網站與服務有自己的規則，本 App 不控制其可用性。",
-      "Production subscription purchasing is not offered in this version. Pro, cloud sync, remote AI, live prices and price alerts are not available paid services. If paid features are introduced, available services, price, duration and cancellation details will be disclosed before purchase, subject to the App Store display and your confirmation. Apple handles its store transactions, refunds and subscription management. Deleting an app does not cancel an existing Apple subscription. External websites and services have their own rules and availability."
+      "Pro 費用與 Apple 服務",
+      "Pro charges and Apple services",
+      "Pro 是非消耗型 App 內購買，以一次付款解鎖跨品牌時間軸、品牌研究筆記、記憶卡複習及品牌 PDF 匯出，不是訂閱，也不會自動續費。價格、稅金與可用地區以 App Store 購買確認畫面為準；可用相同 Apple 帳號恢復有效購買。退款及交易事宜由 Apple 處理；若交易被撤銷，Pro 權限會移除，但既有本機研究資料仍可透過免費的隱私資料匯出保留。核心品牌內容仍可免費閱讀。Pro 不包含雲端同步、遠端 AI、即時價格或價格提醒。請先備份資料再刪除 App，已分享的副本需另行管理。",
+      "Pro is a non-consumable In-App Purchase: one payment unlocks cross-brand timelines, research notes, recall cards and brand PDF export. It is not a subscription and does not renew automatically. Prices, taxes and availability are shown in the App Store purchase confirmation. Restore a valid purchase with the same Apple Account. Apple handles payments and refunds. If a transaction is revoked, Pro access is removed, but existing local research data remains available through the free privacy data export. Core brand reading remains free. Pro does not include cloud sync, remote AI, live prices or price alerts. Back up records before deleting the app; shared copies are managed separately."
     ],
     [
       "更新、責任與聯絡",
