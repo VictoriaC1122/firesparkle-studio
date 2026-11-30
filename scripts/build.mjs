@@ -1,4 +1,5 @@
 import { renderSteamRelease } from '../src/steam.mjs';
+import { renderLarryPrivacy } from '../src/larry-legal.mjs';
 import { renderCompassPage } from '../src/adhd-compass.mjs';
 // 花火工作室 FireSparkle.Studio 官網 — 靜態網站產生器
 // 執行：node scripts/build.mjs
@@ -119,7 +120,7 @@ for (const kind of ['games', 'apps']) {
 // 作品頁（介紹、畫面、使用方式）、隱私頁
 // --------------------------------------------------------------------------
 const contactBox = (a) => `<aside class="contact-box glass reveal"><p class="eyebrow">${T('Email')}</p><h2>${L('使用支援', 'Product support')}</h2><p>${L('來信時請告訴我們作品名稱、使用平台、裝置與系統版本，以及遇到的狀況。', 'When you write, tell us the app or game name, your platform, device and operating system version, and what happened.')}</p><a class="button" href="${mailto(a ? `${a.nameZhHant}｜使用支援 Support` : 'FireSparkle.Studio｜使用支援 Support')}">${L('寄信聯絡', 'Email us')} ${arrow('↗')}</a><a class="email-link" href="${mailto()}">${email}</a></aside>`;
-const isWebsiteOnly = (a) => a.policy.policyStatus === 'website_only_privacy';
+const isWebsiteOnly = (a) => a.slug !== 'larry-cocktail' && a.policy.policyStatus === 'website_only_privacy';
 const appRows = (kind, list = apps) => list.map((a) => `<a class="resource-row glass" href="${kind === 'privacy' ? policyURL(a) : appURL(a)}"><img class="app-icon" src="${a.iconPath}" alt="" width="48" height="48" loading="lazy"><span class="row-text"><strong>${L(esc(a.nameZhHant), esc(a.en))}</strong><small>${kind === 'privacy' ? (isWebsiteOnly(a) ? L('現有隱私資訊與聯絡方式', 'Existing privacy information') : L('App 隱私權政策', 'App privacy policy')) : catL(a.category)}</small></span>${arrow()}</a>`).join('');
 
 const policyTitles = new Set(['我們收集的資訊', '資訊的使用', '第三方服務', '兒童隱私', '本政策的變更', '我們收集哪些資料', '行情資料與網路連線', '保存在裝置上的資料', 'Pro 訂閱與 Apple', '通知', '資料分享、廣告與追蹤', '寄信聯絡與瀏覽本網站', '你如何控制資料', '服務與投資聲明', '政策更新', '聯絡我們', '政策摘要', 'App 儲存哪些資料', '無追蹤或分析 SDK', 'Apple 服務與選用權限', '匯出、分享與系統備份', '你的控制權與資料保留', '客服信件與本網站', '政策更新與聯繫']);
@@ -151,7 +152,7 @@ ${renderAbout({ detail, isGame, T, esc })}
   await save(`app/${a.slug}/index.html`, page({ path: appURL(a), title: `${a.nameZhHant}｜介紹、使用方式與畫面｜花火工作室 FireSparkle.Studio`, description: `${a.shortDescription} 完整介紹、主要功能、官方畫面、使用步驟與小提醒，以及 App Store 下載連結。`, content, navGroup: isGame ? 'games' : 'apps', extraHead: galleryHead }));
 
   // These apps retain their already published bilingual policy pages below.
-  if (!['finatlas', 'luxury-guide', 'adhd-compass'].includes(a.slug)) {
+  if (!['finatlas', 'luxury-guide', 'adhd-compass', 'larry-cocktail'].includes(a.slug)) {
     const p = a.policy;
     const original = await read(`data/privacy-sources/${p.policyTextFile}`);
     const text = original.replace(oldEmails, email);
@@ -170,6 +171,13 @@ ${renderAbout({ detail, isGame, T, esc })}
   const supportContent = `<div class="wrap reading-wrap app-themed"${appTheme(a)}>${breadcrumb(L('支援與聯絡', 'Support & contact'), crumbLink(appURL(a), L(esc(a.short), esc(a.en))))}<header class="page-heading page-heading-app">${pageIcon(a)}<p class="eyebrow">${T('Support & Contact')}</p><h1>${L(esc(a.nameZhHant), esc(a.en))}</h1><p class="lead">${L(esc(a.shortDescription), esc(a.enDesc))}</p></header>${a.slug === site.steam.slug ? renderSteamRelease({ site, app: a, L, T, esc, arrow }) : ''}${contactBox(a)}<nav class="support-links glass" aria-label="${esc(a.short)}"><a class="text-link" href="${policyURL(a)}">${isWebsiteOnly(a) ? L('隱私資訊', 'Privacy information') : L('隱私政策', 'Privacy policy')} ${arrow()}</a><a class="text-link" href="/support/">${L('支援與常見問題', 'Support & FAQ')} ${arrow()}</a><a class="text-link" href="${appURL(a)}#howto">${T('How to use')} ${arrow()}</a><a class="text-link" href="${a.storeUrl}">${L('在 App Store 查看', 'View on the App Store')} ${arrow('↗')}</a></nav><p class="copyright-line" id="copyright" lang="zh-Hant">${esc(site.copyright)}</p></div>`;
   await save(`app/${a.slug}/support/index.html`, page({ path: supportURL(a), title: `${a.short}支援與聯絡｜花火工作室 FireSparkle.Studio`, description: `${a.nameZhHant}的使用支援、問題回報與聯絡方式。`, content: supportContent, navGroup: isGame ? 'games' : 'apps' }));
 }
+
+const larryPrivacy = JSON.parse(await read('data/larry-ios-privacy.json'));
+await save('app/larry-cocktail/privacy/index.html', page({
+  path: '/app/larry-cocktail/privacy/', title: '賴瑞的調酒研究室 iOS 隱私政策｜花火工作室 FireSparkle.Studio',
+  description: '原生 iPhone／iPad 版的本機存檔、Apple 購買、通知、備份、刪除與聯絡方式。',
+  content: renderLarryPrivacy(larryPrivacy, esc), navGroup: 'games'
+}));
 
 const luxuryLegal=JSON.parse(await read('data/luxury-guide-legal.json'));
 for (const kind of ['privacy','terms']) {
