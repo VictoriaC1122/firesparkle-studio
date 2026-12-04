@@ -46,7 +46,8 @@ function androidBlockFor(slug) {
   const policy = androidPolicies[slug];
   if (!policy) return '';
   const paragraphs = text => text.split('\n').filter(line => line.trim()).map(line => `<p>${esc(line)}</p>`).join('');
-  return `<section class="policy-body" id="android" lang="zh-Hant"><h2>Android 版隱私政策 · Google Play</h2>${paragraphs(policy.zh)}<details lang="en"><summary>English — Android privacy policy</summary>${paragraphs(policy.en)}</details></section><h2>iOS 版既有隱私政策</h2>`;
+  const gardenLinks = slug === 'perfect-pig' ? '<nav class="support-links glass"><a href="/app/perfect-pig/delete-account/">園地帳號與資料刪除 / Account and data deletion</a><a href="/app/perfect-pig/community/">園地社群規範 / Community rules</a></nav>' : '';
+  return `<section class="policy-body" id="android" lang="zh-Hant"><h2>Android 版隱私政策 · Google Play</h2>${gardenLinks}${paragraphs(policy.zh)}<details lang="en"><summary>English — Android privacy policy</summary>${paragraphs(policy.en)}</details></section><h2>iOS 版既有隱私政策</h2>`;
 }
 function androidTermsFor(slug) {
   const terms = androidTerms[slug];
@@ -191,6 +192,11 @@ for (const kind of ['privacy','terms']) {
   await save(`app/luxury-guide/${kind}/index.html`,page({path:`/app/luxury-guide/${kind}/`,title:`名牌指南 Luxury Guide｜${kind==='privacy'?'隱私政策 Privacy Policy':'使用條款 Terms of Use'}`,description:'名牌指南的資料處理、使用規則與聯絡方式。Luxury Guide privacy, terms and contact.',content:(kind==='privacy'?`<div class="wrap reading-wrap">${androidBlockFor('luxury-guide')}</div>`:`<div class="wrap reading-wrap">${androidTermsFor('luxury-guide')}<h2>iOS 版既有條款 / Existing iOS terms</h2></div>`)+renderLuxuryLegal(kind,luxuryLegal[kind],esc)}));
 }
 await save('app/compound-calculator/terms/index.html',page({path:'/app/compound-calculator/terms/',title:'複利計算器 Android 使用說明｜FireSparkle.Studio',description:'複利計算器 Android Pro 訂閱、資料與支援說明。',content:`<div class="wrap reading-wrap"><header class="page-heading"><h1>複利計算器<br>Android 使用說明</h1></header>${androidTermsFor('compound-calculator')}<nav class="support-links glass"><a href="/app/compound-calculator/privacy/">隱私政策 / Privacy</a><a href="/app/compound-calculator/support/">支援 / Support</a></nav></div>`}));
+
+const pigNavigation = '<nav class="support-links glass"><a href="/app/perfect-pig/privacy/">隱私政策 / Privacy</a><a href="/app/perfect-pig/community/">社群規範 / Community rules</a><a href="/app/perfect-pig/delete-account/">帳號與資料刪除 / Account deletion</a><a href="/app/perfect-pig/support/">支援 / Support</a></nav>';
+await save('app/perfect-pig/community/index.html',page({path:'/app/perfect-pig/community/',title:'完美養豬：園地社群規範｜FireSparkle.Studio',description:'豬友園地的參與規範、封鎖與檢舉方式。',content:`<div class="wrap reading-wrap"><header class="page-heading"><h1>完美養豬<br>園地社群規範</h1></header>${pigNavigation}${androidTermsFor('perfect-pig')}</div>`}));
+const deletionParagraphs = text => text.split('\n').filter(line => line.trim()).map(line => `<p>${esc(line)}</p>`).join('');
+await save('app/perfect-pig/delete-account/index.html',page({path:'/app/perfect-pig/delete-account/',title:'完美養豬：園地帳號與資料刪除｜FireSparkle.Studio',description:'不用重新安裝 App 即可提出完美養豬園地帳號與資料刪除請求。',content:`<div class="wrap reading-wrap"><header class="page-heading"><h1>完美養豬<br>園地帳號與資料刪除</h1><p class="lead">Account and data deletion · FireSparkle.Studio</p></header><a class="button" href="${mailto('完美養豬｜園地帳號與資料刪除請求 / Garden account deletion')}">提出帳號與資料刪除請求 / Request deletion ↗</a><article class="policy-body" lang="zh-Hant">${deletionParagraphs(androidTerms['perfect-pig'].deletionZh)}<details lang="en"><summary>English — Account and data deletion</summary>${deletionParagraphs(androidTerms['perfect-pig'].deletionEn)}</details></article>${pigNavigation}</div>`}));
 await save('app/luxury-guide/support/index.html',page({path:'/app/luxury-guide/support/',title:'名牌指南 Luxury Guide｜支援與聯絡',description:'名牌指南的使用支援、資料管理與聯絡方式。Luxury Guide support.',content:renderLuxurySupport()}));
 
 // --------------------------------------------------------------------------
@@ -230,7 +236,7 @@ for (const kind of ['privacy', 'terms', 'support']) {
  await save(`app/adhd-compass/${kind}/index.html`, page({path: `/app/adhd-compass/${kind}/`, title: `ADHD Compass｜花火工作室 FireSparkle.Studio`, description: 'ADHD Compass 隱私、條款與支援資訊。', content: renderCompassPage(kind, esc)}));
 }
 
-const urls = ['/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/app/compound-calculator/terms/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
+const urls = ['/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/app/compound-calculator/terms/', '/app/perfect-pig/community/', '/app/perfect-pig/delete-account/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
 await save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map((u) => `  <url><loc>${siteURL}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 await save('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${siteURL}/sitemap.xml\n`);
 console.log(`Built FireSparkle.Studio website: ${apps.length} work pages, ${apps.length} privacy pages, ${apps.length} support pages, 7 shared pages, ${Object.values(media).reduce((n, m) => n + m.images.length, 0)} screenshots${base ? ` (base ${base})` : ''}.`);
