@@ -33,6 +33,7 @@ const catalog = JSON.parse(await read('data/apple-catalog.json'));
 const steamGallery = JSON.parse(await read('data/steam-story-gallery-2026-11-21.json'));
 const policies = JSON.parse(await read('data/privacy-sources/manifest.json')).apps;
 const androidPolicies = JSON.parse(await read('data/android-privacy.json'));
+const androidTerms = JSON.parse(await read('data/android-terms.json'));
 const media = JSON.parse(await read('data/site-media.json'));
 const guideEntries = { games: JSON.parse(await read('data/guides/games.json')), apps: JSON.parse(await read('data/guides/apps.json')) };
 const { email } = site;
@@ -46,6 +47,12 @@ function androidBlockFor(slug) {
   if (!policy) return '';
   const paragraphs = text => text.split('\n').filter(line => line.trim()).map(line => `<p>${esc(line)}</p>`).join('');
   return `<section class="policy-body" id="android" lang="zh-Hant"><h2>Android 版隱私政策 · Google Play</h2>${paragraphs(policy.zh)}<details lang="en"><summary>English — Android privacy policy</summary>${paragraphs(policy.en)}</details></section><h2>iOS 版既有隱私政策</h2>`;
+}
+function androidTermsFor(slug) {
+  const terms = androidTerms[slug];
+  if (!terms) return '';
+  const paragraphs = text => text.split('\n').filter(line => line.trim()).map(line => `<p>${esc(line)}</p>`).join('');
+  return `<section class="policy-body" id="android" lang="zh-Hant"><h2>Android 使用說明 · Google Play</h2>${paragraphs(terms.zh)}<details lang="en"><summary>English — Android use information</summary>${paragraphs(terms.en)}</details></section>`;
 }
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -181,8 +188,9 @@ await save('app/larry-cocktail/privacy/index.html', page({
 
 const luxuryLegal=JSON.parse(await read('data/luxury-guide-legal.json'));
 for (const kind of ['privacy','terms']) {
-  await save(`app/luxury-guide/${kind}/index.html`,page({path:`/app/luxury-guide/${kind}/`,title:`名牌指南 Luxury Guide｜${kind==='privacy'?'隱私政策 Privacy Policy':'使用條款 Terms of Use'}`,description:'名牌指南的資料處理、使用規則與聯絡方式。Luxury Guide privacy, terms and contact.',content:(kind==='privacy'?`<div class="wrap reading-wrap">${androidBlockFor('luxury-guide')}</div>`:'')+renderLuxuryLegal(kind,luxuryLegal[kind],esc)}));
+  await save(`app/luxury-guide/${kind}/index.html`,page({path:`/app/luxury-guide/${kind}/`,title:`名牌指南 Luxury Guide｜${kind==='privacy'?'隱私政策 Privacy Policy':'使用條款 Terms of Use'}`,description:'名牌指南的資料處理、使用規則與聯絡方式。Luxury Guide privacy, terms and contact.',content:(kind==='privacy'?`<div class="wrap reading-wrap">${androidBlockFor('luxury-guide')}</div>`:`<div class="wrap reading-wrap">${androidTermsFor('luxury-guide')}<h2>iOS 版既有條款 / Existing iOS terms</h2></div>`)+renderLuxuryLegal(kind,luxuryLegal[kind],esc)}));
 }
+await save('app/compound-calculator/terms/index.html',page({path:'/app/compound-calculator/terms/',title:'複利計算器 Android 使用說明｜FireSparkle.Studio',description:'複利計算器 Android Pro 訂閱、資料與支援說明。',content:`<div class="wrap reading-wrap"><header class="page-heading"><h1>複利計算器<br>Android 使用說明</h1></header>${androidTermsFor('compound-calculator')}<nav class="support-links glass"><a href="/app/compound-calculator/privacy/">隱私政策 / Privacy</a><a href="/app/compound-calculator/support/">支援 / Support</a></nav></div>`}));
 await save('app/luxury-guide/support/index.html',page({path:'/app/luxury-guide/support/',title:'名牌指南 Luxury Guide｜支援與聯絡',description:'名牌指南的使用支援、資料管理與聯絡方式。Luxury Guide support.',content:renderLuxurySupport()}));
 
 // --------------------------------------------------------------------------
@@ -222,7 +230,7 @@ for (const kind of ['privacy', 'terms', 'support']) {
  await save(`app/adhd-compass/${kind}/index.html`, page({path: `/app/adhd-compass/${kind}/`, title: `ADHD Compass｜花火工作室 FireSparkle.Studio`, description: 'ADHD Compass 隱私、條款與支援資訊。', content: renderCompassPage(kind, esc)}));
 }
 
-const urls = ['/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
+const urls = ['/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/app/compound-calculator/terms/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
 await save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map((u) => `  <url><loc>${siteURL}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 await save('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${siteURL}/sitemap.xml\n`);
 console.log(`Built FireSparkle.Studio website: ${apps.length} work pages, ${apps.length} privacy pages, ${apps.length} support pages, 7 shared pages, ${Object.values(media).reduce((n, m) => n + m.images.length, 0)} screenshots${base ? ` (base ${base})` : ''}.`);
