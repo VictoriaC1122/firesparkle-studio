@@ -147,6 +147,7 @@ export const apps = {
     enDesc: 'Calculate compound growth, regular contributions and inflation effects. Compare retirement, financial independence and loan scenarios.',
   },
   'stock-simulator': {
+    googlePlay: { url: 'https://play.google.com/store/apps/details?id=com.firesparkle.stockmastery', version: '2.9.5', minimumOsVersion: '8.0' },
     accent: ['#245f9e', '#70b5e2'],
     category: '學習與規劃', short: '股神養成', en: 'Stock Master: TW & US Paper Trading',
     shortDescription: '以虛擬資金練習台股與美股交易，依收盤價或自訂價格下單，記錄理由並查看持倉。',

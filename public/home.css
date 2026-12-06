@@ -178,3 +178,6 @@ html[data-script] .steam-hero h1 { font-size: clamp(38px, 4.6vw, 66px); font-wei
 .steam-scene-link { display: block; flex: none; }
 .steam-scene-caption { flex: 1; padding: 12px 14px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); background: var(--surface); overflow-wrap: anywhere; }
 .steam-gallery-note { font-size: 15px; color: var(--muted); margin-bottom: 20px; }
+
+.card-foot { flex-wrap: wrap; }
+.card-store-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; position: relative; z-index: 1; }

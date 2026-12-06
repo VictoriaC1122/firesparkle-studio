@@ -27,7 +27,7 @@ export function renderHome({ site, apps, media, gallery, L, T, messageId, esc, a
   const cards = apps.map((a, i) => `<article class="app-card glass reveal" style="animation-delay:${Math.min(i, 8) * 40}ms" data-category="${a.category}" data-search="${esc([a.nameZhHant, a.short, a.en, a.shortDescription, a.enDesc, a.category].join(' ').toLowerCase())}">
     <div class="card-top"><img class="app-icon card-icon" src="${a.iconPath}" alt="" loading="lazy" width="120" height="120"><div><p class="card-category">${catL(a.category)}</p><h3><a class="card-main-link" href="${appURL(a)}">${L(esc(a.short), esc(a.en))}</a></h3></div></div>
     <div class="card-content"><p class="card-desc">${L(esc(a.shortDescription), esc(a.enDesc))}</p></div>
-    <div class="card-foot"><span class="text-link">${T('How to use')} ${arrow()}</span><a class="store-link" href="${a.storeUrl}">App Store ${arrow('↗')}</a></div></article>`).join('');
+    <div class="card-foot"><span class="text-link">${T('How to use')} ${arrow()}</span><div class="card-store-links"><a class="store-link" href="${a.storeUrl}">App Store ${arrow('↗')}</a>${a.googlePlay ? `<a class="store-link" href="${a.googlePlay.url}">Google Play ${arrow('↗')}</a>` : ''}</div></div></article>`).join('');
 
   return `
 <section id="steam" class="hero steam-hero" aria-labelledby="hero-title">
