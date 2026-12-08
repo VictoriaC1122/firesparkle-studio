@@ -69,6 +69,7 @@ export const apps = {
     enDesc: "Explore luxury brands, classic designs and craftsmanship. Learn with lessons and quizzes, save notes and compare buying scenarios.",
   },
   finatlas: {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.finatlas", "version": "1.2.3", "minimumOsVersion": "8.0"},
     accent: ['#9a7d49', '#d6bd81'],
     category: '學習與規劃', short: 'FinAtlas 金融產業與職涯', en: 'FinAtlas: Finance & Careers',
     shortDescription: '學習金融產業與職涯，查詢金融機構、閱讀課程與測驗，整理筆記及學習進度。',
@@ -81,12 +82,14 @@ export const apps = {
     enDesc: 'Keep papers, reading notes and citations on your device. Import documents, review paper breakdowns and export backups.',
   },
   'future-major-guide': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.futuremajor", "version": "1.2.1", "minimumOsVersion": "8.0"},
     accent: ['#1469de', '#99ccff'],
     category: '學習與規劃', short: '我決定自己的未來-大學選系指南', en: 'Future Major Guide',
     shortDescription: '探索台灣與美國的大學及科系，透過興趣測驗、校系比較、收藏與筆記整理選校方向。',
     enDesc: 'Explore universities and majors in Taiwan and the United States with interest quizzes, side-by-side comparisons, saved options and notes.',
   },
   milebutler: {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.milebutler", "version": "1.0.6", "minimumOsVersion": "8.0"},
     accent: ['#0a5c63', '#6fc2c8'],
     category: '學習與規劃', short: '哩程管家：信用卡換機票試算', en: 'MileButler: Miles & Card Plans',
     shortDescription: '比較航空哩程兌換、買哩成本與信用卡轉點，估算換票所需點數、消費金額和累積時間。',
@@ -105,6 +108,7 @@ export const apps = {
     enDesc: 'Record dreams, moods and tags, then review your entries with a calendar and trends.',
   },
   'coffee-chat': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.coffeechat", "version": "1.2.4", "minimumOsVersion": "8.0"},
     accent: ['#8f7347', '#e8d6b0'],
     category: '日常工具', short: 'Coffee Chat 筆記', en: 'Coffee Chat Note',
     shortDescription: '準備求職與職場交流的會面，記錄對話、整理聯絡人，並設定後續跟進提醒。',
@@ -118,6 +122,7 @@ export const apps = {
     enDesc: 'Test colours on room photos, preview spaces, compare materials and track your budget.',
   },
   'perfect-pig': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.perfectpig", "version": "1.7.1", "minimumOsVersion": "8.0"},
     accent: ['#d4566c', '#f59aaa'],
     category: '遊戲', short: '完美養豬', en: 'Perfect Pig',
     shortDescription: '透過日常照顧培養小豬，七天後自行選擇結算故事或繼續陪伴，收集卡牌與結局。',
@@ -166,6 +171,7 @@ export const apps = {
     enDesc: 'Look up blockchain, cryptocurrency and asset security topics in Traditional Chinese and English, with lessons and daily review.',
   },
   'pr-diary': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.prdiary", "version": "2.1.3", "minimumOsVersion": "8.0"},
     accent: ['#b52e66', '#ef8fb5'],
     category: '生活記錄', short: '公關日記', en: 'PR Diary',
     shortDescription: '提供客人、小姐、男模與經紀各自的日記，記錄工作互動、收支、排班與待辦。',
