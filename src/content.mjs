@@ -135,6 +135,7 @@ export const apps = {
     enDesc: 'Set supplement reminders, log daily intake and review your records in a calendar or weekly and monthly summaries.',
   },
   'easy-draw': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.easydraw", "version": "1.7.2", "minimumOsVersion": "8.0"},
     accent: ['#427db0', '#8db8e0'],
     category: '日常工具', short: '輕鬆抽獎', en: 'Easy Lucky Draw',
     shortDescription: '貼上名單後自動去除重複項目，用於活動抽獎、聚會遊戲或課堂分組。',
