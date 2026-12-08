@@ -111,6 +111,7 @@ export const apps = {
     enDesc: 'Prepare for career conversations, take notes, organise contacts and set follow-up reminders.',
   },
   'design-it': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.roomdesign", "version": "1.3.1", "minimumOsVersion": "8.0"},
     accent: ['#8a5a3b', '#d9a77c'],
     category: '創作工具', short: '自己來設計', en: 'Design It Yourself',
     shortDescription: '在房間照片上試色，預覽空間、比較材料，並整理預算。',
@@ -123,12 +124,14 @@ export const apps = {
     enDesc: 'Raise a piglet through daily care, then choose whether to finish its story or keep it company after seven days. Collect cards and endings.',
   },
   'time-manager': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.timemanager", "version": "2.1.2", "minimumOsVersion": "8.0"},
     accent: ['#1a78d6', '#7db4f0'],
     category: '日常工具', short: 'AI 時間管理', en: 'AI Time Manager',
     shortDescription: '管理任務、排程與專注計時，使用裝置內規則和範本拆解目標，回顧進度。',
     enDesc: 'Manage tasks, schedules and focus timers. Break down goals with on-device rules and templates, then review your progress.',
   },
   vitamins: {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.vitamins", "version": "1.7.4", "minimumOsVersion": "8.0"},
     accent: ['#56799a', '#9fbad1'],
     category: '生活記錄', short: '你今天維他命了嗎', en: 'Vitamin Today',
     shortDescription: '安排補充品提醒、記錄每日服用情況，透過月曆與週月統計查看紀錄。',
@@ -142,6 +145,7 @@ export const apps = {
     enDesc: 'Paste a list, remove duplicates automatically and use it for prize draws, party games or class groups.',
   },
   'compound-calculator': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.compoundcalculator", "version": "2.6.4", "minimumOsVersion": "8.0"},
     accent: ['#634736', '#f0d4a6'],
     category: '學習與規劃', short: '複利計算器', en: 'Compound Interest Calculator',
     shortDescription: '試算複利、定期投入與通膨影響，比較退休、財務自由及貸款的規劃情境。',
@@ -155,6 +159,7 @@ export const apps = {
     enDesc: 'Practise Taiwan and US stock trading with virtual funds, using closing or custom prices. Record your reasons and review your holdings.',
   },
   'crypto-dictionary': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.cryptoguide", "version": "2.0.2", "minimumOsVersion": "8.0"},
     accent: ['#3d6bd1', '#93b2f2'],
     category: '學習與規劃', short: '幣圈神器', en: 'Crypto Essentials Dictionary',
     shortDescription: '查詢區塊鏈、加密貨幣與資產安全知識，提供繁中及英文內容、課程與每日複習。',
