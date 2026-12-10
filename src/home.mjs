@@ -46,6 +46,7 @@ export function renderHome({ site, apps, media, gallery, L, T, messageId, esc, a
   </div>
   <div class="hero-details">
    <p class="lead">${L('以酒吧為背景的文字戀愛遊戲。對話選項會影響故事走向，可用存檔回到不同分支。', 'A romance game set in a bar. Dialogue choices lead to different story branches, which you can revisit using saved games.')}</p>
+   <blockquote class="steam-promo-quote"><p>${T("“We always think what we lack is love, yet rarely wonder whether what we really lack is the ability to love.")}</p><p>${T("We hide loneliness behind desire, pain behind humor, and justify avoidance in the name of freedom.”")}</p></blockquote>
    <div class="steam-hero-secondary"><a class="text-link" href="#steam-scenes">${T('Screenshots')}</a><a class="text-link" href="${appURL(larry)}">${T('Game details')}</a><a class="text-link" data-steam-action="demo" href="${esc(steamDemoHref(site))}">${T('Request a demo key')}</a></div>
   </div>
  </div>

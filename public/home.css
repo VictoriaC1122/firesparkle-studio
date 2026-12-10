@@ -181,3 +181,8 @@ html[data-script] .steam-hero h1 { font-size: clamp(38px, 4.6vw, 66px); font-wei
 
 .card-foot { flex-wrap: wrap; }
 .card-store-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; position: relative; z-index: 1; }
+
+/* Localized story introduction, after the purchase controls. */
+.steam-promo-quote { margin: 20px 0; padding: 0; padding-inline-start: 18px; border-inline-start: 2px solid #a18a70; color: #e3d7c9; font-size: 16px; line-height: 1.9; text-align: start; overflow-wrap: anywhere; }
+.steam-promo-quote p { margin: 0; }
+.steam-promo-quote p + p { margin-top: .85em; }
