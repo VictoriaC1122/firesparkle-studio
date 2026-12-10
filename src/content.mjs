@@ -63,6 +63,7 @@ export const apps = {
     enDesc: 'Manage tasks, focus timers, medication records and daily notes. Keep care observations and appointments on your device.',
   },
   'luxury-guide': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.luxuryguide", "version": "1.1.5", "minimumOsVersion": "8.0"},
     accent: ['#8e7548', '#c8b183'],
     category: '學習與規劃', short: '名牌指南', en: 'Luxury Guide',
     shortDescription: "探索名牌故事、經典單品與製作工藝，閱讀課程與測驗、保存筆記，並比較選購情境。",
