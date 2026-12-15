@@ -103,6 +103,7 @@ export const apps = {
     enDesc: 'Learn semiconductor basics with illustrated lessons, interactive process diagrams, a glossary, quizzes and study notes.',
   },
   'dream-journal': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.dreamjournal", "version": "1.7.3", "minimumOsVersion": "8.0"},
     accent: ['#633da3', '#b9a3ef'],
     category: '生活記錄', short: '把夢遺留下來', en: 'Leave Your Dream Behind',
     shortDescription: '記錄夢境、情緒與標籤，用月曆和趨勢回顧夢境紀錄。',
