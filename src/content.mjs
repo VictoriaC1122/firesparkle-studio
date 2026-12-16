@@ -77,6 +77,7 @@ export const apps = {
     enDesc: 'Explore the financial industry and careers with institution references, lessons and quizzes. Keep notes and track your learning progress.',
   },
   'paper-reading-desk': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.paperreader", "version": "1.1.2", "minimumOsVersion": "8.0"},
     accent: ['#8f6736', '#d7b582'],
     category: '學習與規劃', short: '研究生讀 Paper 神器', en: 'Paper Reading Desk',
     shortDescription: '將文獻、閱讀筆記與引用資料保存在裝置上，匯入文件、查看論文拆解並匯出備份。',
@@ -97,6 +98,7 @@ export const apps = {
     enDesc: 'Compare flight award redemptions, mile-purchase costs and credit-card point transfers. Estimate the points, spending and time needed for a ticket.',
   },
   'semiconductors-illustrated': {
+    googlePlay: {"url": "https://play.google.com/store/apps/details?id=com.firesparkle.semiverse", "version": "1.2.2", "minimumOsVersion": "8.0"},
     accent: ['#1a6eab', '#6fc3e8'],
     category: '學習與規劃', short: '圖解半導體', en: 'Semiconductors Illustrated',
     shortDescription: '用圖解與互動製程示意學習半導體，搭配入門課、術語字典、小測驗與學習筆記。',
