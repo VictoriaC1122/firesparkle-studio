@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="第一次打開《策略管理》，可以從「今日」先練 3 張卡。App 適用於 iOS 17 以上的 iPhone，介面為繁體中文，不必登入也能離線讀書。">
+
+  <link rel="canonical" href="https://firesparkle.com/app/strategic-management/support/">
+  <title>使用指南 · 策略管理</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper:#fbfaf6; --ink:#163632; --quiet:#50645f; --line:#d7e2db;
+      --leaf:#0e624d; --mint:#e5f1e9; --gold:#915326; --white:#fff;
+    }
+    * { box-sizing:border-box }
+    body {
+      max-width:68rem; margin:0 auto; padding:0 clamp(1.15rem,5vw,3.6rem); background:var(--paper);
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+      color:var(--ink); line-height:1.8; overflow-wrap:anywhere; text-size-adjust:100%;
+    }
+    [lang="en"] { line-height:1.68 }
+    a { color:var(--leaf); text-underline-offset:.22em; text-decoration-thickness:1px }
+    a:hover { text-decoration-thickness:2px }
+    a:focus-visible { outline:3px solid var(--gold); outline-offset:4px; border-radius:.35rem }
+    [hidden] { display:none!important }
+    .masthead, footer, .brand, .language { display:flex; align-items:center }
+    .masthead, footer { justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:1.35rem 0 }
+    .masthead { border-bottom:1px solid var(--line) }
+    .brand { gap:.68rem; font-size:1.3rem; font-weight:650; max-width:100% }
+    .brand svg { display:block; border-radius:23%; height:2.6rem; width:2.6rem }
+    html[lang="en"] .brand { font:500 1.24rem Georgia,serif; letter-spacing:-.02em }
+    .language { font-size:.92rem; border:1px solid var(--line); border-radius:2rem; padding:.18rem; gap:.1rem }
+    .language a { min-height:44px; display:grid; place-items:center; padding:.28rem .92rem; text-decoration:none; border-radius:1.7rem }
+    .language [aria-current] { color:var(--white); background:var(--leaf); font-weight:600 }
+    .hero { padding:clamp(2.25rem,6vw,4rem) 0 clamp(1.8rem,4vw,3.1rem); max-width:47rem }
+    .edition { font-size:.88rem; letter-spacing:.055em; font-weight:600; color:var(--gold) }
+    h1,h2 { text-wrap:balance; line-height:1.32; color:var(--ink) }
+    h1 { font-size:clamp(2.2rem,6vw,3.65rem); margin:.32rem 0 .8rem; letter-spacing:-.035em }
+    [lang="en"] h1 { font-family:Georgia,serif; font-weight:500 }
+    h2 { font-size:clamp(1.27rem,2.5vw,1.5rem); margin:0 0 .85rem; letter-spacing:-.01em }
+    p { margin:0 0 .95rem; text-wrap:pretty }
+    .hero p { margin:0; color:var(--quiet); font-size:clamp(1.04rem,2vw,1.22rem) }
+    .columns { display:grid; grid-template-columns:minmax(9rem,1fr) minmax(0,3.5fr); gap:clamp(2rem,5vw,4rem); align-items:start }
+    .contents { position:sticky; top:1.5rem; border-top:2px solid var(--leaf); padding-top:1.35rem }
+    .contents span { display:block; margin-bottom:.48rem; color:var(--quiet); font-size:.84rem; font-weight:600 }
+    .contents a { display:block; font-weight:500; padding:.45rem 0; text-decoration:none }
+    .contents a:hover { text-decoration:underline }
+    .text { min-width:0 }
+    section { scroll-margin-top:.8rem; display:grid; grid-template-columns:2.25rem minmax(0,1fr); border-top:1px solid var(--line); padding:1.8rem 0 }
+    section:target h2 { color:var(--leaf) }
+    section > div > :last-child, li:last-child { margin-bottom:0 }
+    .number { color:var(--gold); font-variant-numeric:tabular-nums; font-weight:600; font-size:.9rem; line-height:2.1rem }
+    ul, ol { padding-inline-start:1.35rem; margin:.8rem 0 1.05rem }
+    li { padding-inline-start:.15rem; margin-bottom:.65rem }
+    li::marker { color:var(--leaf); font-weight:600 }
+    code { font-family:ui-monospace,monospace; font-size:.95em }
+    strong { font-weight:650 }
+    aside { margin:1rem 0 2.4rem; background:var(--mint); padding:clamp(1.15rem,4vw,2rem); border-radius:1rem }
+    aside p { margin:0 }
+    .email { display:inline-block; padding-top:.6rem; font-weight:600 }
+    footer { border-top:1px solid var(--line); color:var(--quiet); font-size:.93rem; padding-bottom:2.4rem }
+    @media (max-width:48rem) {
+      .columns { display:block }
+      .contents { position:static; display:flex; flex-wrap:wrap; gap:0 1.05rem; padding:.68rem 0 1rem }
+      .contents a { min-height:44px; padding:.55rem 0; font-size:.95rem; text-decoration:underline }
+      .contents span { width:100%; margin:.2rem 0 }
+      section { padding:1.5rem 0; grid-template-columns:1.85rem minmax(0,1fr) }
+      .number { line-height:1.7rem }
+    }
+    @media (max-width:26rem) {
+      .masthead { padding:1rem 0 }
+      .brand { gap:.4rem; font-size:1.06rem }
+      .brand svg { height:2.08rem; width:2.08rem }
+      html[lang="en"] .brand { font-size:1rem }
+      .language a { padding:.3rem .65rem; font-size:.88rem }
+    }
+    @media (prefers-color-scheme:dark) {
+      :root { --paper:#10221e; --ink:#ecf5ed; --quiet:#b6c6c0; --line:#37504a; --leaf:#92ddb8; --gold:#f3c18e; --mint:#193930; --white:#0f3027 }
+    }
+    @media print {
+      :root { --paper:#fff; --ink:#111; --line:#ddd; --leaf:#17614b; --quiet:#333; --gold:#732e0a; --mint:#fff }
+      .language, .contents, footer a { display:none }
+      body { padding:0; font-size:10.5pt }
+      .columns { display:block }
+      .hero, aside, section { padding:1rem 0 }
+      h1, h2 { break-after:avoid-page }
+      li,aside { break-inside:avoid-page }
+    }
+  </style>
+</head>
+<body>
+  <div class="masthead">
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" width="46" height="46" aria-hidden="true" focusable="false" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="deep" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#267864"/><stop offset=".54" stop-color="#105445"/><stop offset="1" stop-color="#082f2b"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffdd8b"/><stop offset="1" stop-color="#f2a255"/></linearGradient>
+<linearGradient id="leaves"><stop stop-color="#ecf7e2"/><stop offset="1" stop-color="#fff2cc"/></linearGradient>
+</defs>
+<path d="M0 0H1024V1024H0Z" fill="url(#deep)"/>
+<circle cx="512" cy="283" r="113" fill="url(#sun)"/>
+<path d="M254 264q132 32 222 194Q361 357 254 353zm516 0Q638 296 548 458Q663 357 770 353Z" fill="#8ec7ab"/>
+<path d="M152 383Q324 387 486 540V846Q328 707 152 710Z" fill="url(#leaves)"/>
+<path d="M872 383Q700 387 538 540V846Q696 707 872 710Z" fill="url(#leaves)"/>
+<path d="M203 617Q357 633 486 781M821 617Q667 633 538 781" fill="none" stroke="#286557" stroke-width="24" stroke-linecap="round"/>
+</svg>
+      <span id="brand">策略管理</span>
+    </div>
+    <nav class="language" aria-label="語言 / Language">
+      <a href="#zh" lang="zh-Hant" hreflang="zh-Hant">繁中</a>
+      <a href="#en" lang="en" hreflang="en">English</a>
+    </nav>
+  </div>
+  <main>
+    <article lang="zh-Hant" id="zh">
+      <header class="hero">
+        <div class="edition">iPhone 版 · 1.0</div>
+        <h1>使用指南</h1>
+        <p>第一次打開《策略管理》，可以從「今日」先練 3 張卡。App 適用於 iOS 17 以上的 iPhone，介面為繁體中文，不必登入也能離線讀書。</p>
+      </header>
+      <div class="columns">
+        <nav class="contents" aria-label="本頁目錄">
+          <span>本頁目錄</span>
+          <a href="#zh-start">每日練習</a>
+          <a href="#zh-plan">讀書計畫</a>
+          <a href="#zh-answers">申論與作答</a>
+          <a href="#zh-progress">進度與記憶卡</a>
+          <a href="#zh-subjects">管理科目</a>
+          <a href="#zh-backups">備份與換機</a>
+        </nav>
+        <div class="text">
+        <section id="zh-start" aria-labelledby="zh-start-title">
+          <span class="number" aria-hidden="true">01</span>
+          <div>
+            <h2 id="zh-start-title">通勤時想練幾張卡，從哪裡開始？</h2>
+            <ol><li>到「我的」開啟「考試設定與備份」，在「每日練習量」選 3、5 或 10 張。當天如果已經開始練習，新張數會在下一天生效。</li><li>回到「今日」，點「開始練習」。有到期的卡片時會優先出現，接著是新題。中途離開，當天再按「接著練習」就好。</li><li>先試著回答，點「看答案」核對。不確定自己漏了什麼嗎？展開「複習這個理論」，就能查到背後的原因和適用條件。</li><li>選「忘了」「還不熟」或「記得」。這一輪結束後，還不熟的卡片可以馬上再練一次。</li></ol>
+            <p>想固定時間複習，可以在「考試設定與備份」開啟「每天提醒我練習」。允許通知後，選擇提醒時間。這項功能預設關閉。所有科目共用同一個提醒時間，換手機後要重新設定。</p>
+            <p>收不到提醒時，請先檢查 iPhone 的通知權限和專注模式。即使已在 iPhone 停用通知，仍可回到 App 關閉「每天提醒我練習」，取消原有的排程。</p>
+          </div>
+        </section>
+        <section id="zh-plan" aria-labelledby="zh-plan-title">
+          <span class="number" aria-hidden="true">02</span>
+          <div>
+            <h2 id="zh-plan-title">30 天計畫一定要從第一天讀嗎？</h2>
+            <p>可以自己挑。到「今日」點「30 天計畫」，選好哪一天後按「設為今日計畫」。回到「今日」，點「開始讀」逐一完成任務。當天任務全部完成，隔天就會接到下一天。</p>
+            <p>碰到兩個容易混淆的理論，可從「今日」點「理論比較」，再選「自由比較」，把兩章放在一起讀。</p>
+          </div>
+        </section>
+        <section id="zh-answers" aria-labelledby="zh-answers-title">
+          <span class="number" aria-hidden="true">03</span>
+          <div>
+            <h2 id="zh-answers-title">如何練習英文題目，對照中文解答？</h2>
+            <p>從「考古題」選一題歷屆考題或樣題。題面可選「英文」「中文」或「中英對照」。點播放圖示開始計時，在「我的作答」先列提綱，再寫理由和例子。點「查看提綱與參考解答」後，可以單獨切換解答語言，試著用英文讀題、中文訂正。</p>
+            <p>想確認題目出處，請展開「原始題面與來源」。有些題目是考後憑記憶整理的，可能有缺漏。樣題、英文拆題和模擬考各自分開，後兩種練習都附有作答重點。</p>
+            <p>筆記和作答會自動存在手機上。要接著寫，從「我的」進入「收藏、筆記與作答」就能找到上次寫的內容。</p>
+          </div>
+        </section>
+        <section id="zh-progress" aria-labelledby="zh-progress-title">
+          <span class="number" aria-hidden="true">04</span>
+          <div>
+            <h2 id="zh-progress-title">完成任務後，為什麼掌握度沒增加？</h2>
+            <p>「今日」的勾選記錄你完成了哪些任務。「我的」顯示的掌握度，則是這個科目中標為「已掌握」的章節比例。你可以在專章調整熟悉度，或透過記憶卡更新。</p>
+            <p>在「記憶卡」按「顯示答案」後，會看到三個選項。</p>
+            <ul><li><strong>再練一次</strong>　今天就可以重練。</li><li><strong>還不熟</strong>　安排明天複習，這一輪結束時也能重練。</li><li><strong>已記住</strong>　至少隔 3 天複習，間隔會隨自評結果延長，最長 60 天。</li></ul>
+            <p>同一章的每張卡最近一次都選「已記住」，這章就會標為「已掌握」。有一張改選「還不熟」，章節就會回到「複習中」。若「今日到期」是空的，試試「未練習」或「全部」。</p>
+          </div>
+        </section>
+        <section id="zh-subjects" aria-labelledby="zh-subjects-title">
+          <span class="number" aria-hidden="true">05</span>
+          <div>
+            <h2 id="zh-subjects-title">如何準備另一個考試？</h2>
+            <p>點「我的」上方的科目名稱，選擇「博士班資格考」「碩士班入學考」或「大學課程」，輸入科目名稱並按「建立學習空間」。想在新科目使用同一套內建章節與計畫，請在建立前開啟「沿用策略管理教材」。</p>
+            <p>新建的空白科目可以從「我的」新增理論與考題。每個科目的進度、收藏、作答和筆記各自保存。如果教材或紀錄看似消失，先確認是否已切回原本的科目。</p>
+            <p>要設定考期，請到「我的」的「考試設定與備份」，開啟「顯示考試倒數」並選擇考試日期。</p>
+          </div>
+        </section>
+        <section id="zh-backups" aria-labelledby="zh-backups-title">
+          <span class="number" aria-hidden="true">06</span>
+          <div>
+            <h2 id="zh-backups-title">換手機時，怎麼帶走筆記和進度？</h2>
+            <p>學習紀錄存在這支手機上，沒有帳號同步。換機或刪除 App 前，請先留一份備份。</p>
+            <ol><li>用原本的手機打開「我的」，進入「考試設定與備份」，點「匯出備份」。檔案包含所有科目的紀錄和自訂教材。JSON 檔沒有加密，請存到你信任、換機後仍能開啟的位置。</li><li>在新手機裝好《策略管理》，確認能從「檔案」找到備份。在同一個設定頁點「還原備份」，選擇由 iPhone 版匯出的檔案。</li><li>核對科目數量。<strong>按下「確認還原」會取代目前所有科目與紀錄。</strong>若新手機上已有要保留的筆記，先取消，另外匯出一份。</li></ol>
+            <p>匯入失敗時，先確認檔案已下載完成、格式未更動。若無法存檔，請檢查手機和備份位置的空間。若暫時讀不到學習紀錄，請保留現有備份，先試著重新開啟 App。這時候請別急著刪掉 App，以免連本機資料也一起刪除。</p>
+          </div>
+        </section>
+          <aside>
+            <h2>聯絡 FireSparkle.Studio</h2>
+            <p>來信時請附上 App 和 iOS 版本、操作步驟與錯誤訊息。若是教材問題，告訴我們章節或題號即可。附截圖前請遮住個人資訊和筆記，不必寄備份檔。</p>
+            <a class="email" href="mailto:firesparkle.studio@gmail.com">firesparkle.studio@gmail.com</a>
+          </aside>
+        </div>
+      </div>
+      <footer>
+        <span>FireSparkle.Studio</span>
+        <a href="/app/strategic-management/privacy/#zh">隱私權政策</a>
+        <a href="#zh">回到頁首 ↑</a>
+      </footer>
+    </article>
+    <article lang="en" id="en">
+      <header class="hero">
+        <div class="edition">iPhone · Version 1.0</div>
+        <h1>Help and support</h1>
+        <p>New to Strategic Management? Start with three cards in 今日 (Today). The app runs on iPhone with iOS 17 or later. The interface is in Traditional Chinese. You can study offline without an account.</p>
+      </header>
+      <div class="columns">
+        <nav class="contents" aria-label="On this page">
+          <span>On this page</span>
+          <a href="#en-start">Daily practice</a>
+          <a href="#en-plan">Study plan</a>
+          <a href="#en-answers">Essay practice</a>
+          <a href="#en-progress">Progress and cards</a>
+          <a href="#en-subjects">Subjects</a>
+          <a href="#en-backups">Backup and transfer</a>
+        </nav>
+        <div class="text">
+        <section id="en-start" aria-labelledby="en-start-title">
+          <span class="number" aria-hidden="true">01</span>
+          <div>
+            <h2 id="en-start-title">How do I fit a few cards into my day?</h2>
+            <ol><li>Open 我的 (My Study), then 考試設定與備份 (Settings and Backups). Under 每日練習量 choose 3, 5, or 10 cards. If you have already started today’s set, the change takes effect tomorrow.</li><li>Go to 今日 (Today) and tap 開始練習 (Start). Due cards come first, followed by new ones. If you leave partway through, tap 接著練習 to resume that day.</li><li>Try answering from memory and tap 看答案 (Show answer). Expand 複習這個理論 to see how the theory works and when it applies.</li><li>Choose 忘了 (Forgot), 還不熟 (Still learning), or 記得 (Remembered). You can retry difficult cards as soon as the round ends.</li></ol>
+            <p>For a daily reminder, turn on 每天提醒我練習 in 考試設定與備份. Allow notifications and pick a time. Reminders are off by default. All subjects share one reminder time on this iPhone. Set it again if you switch phones.</p>
+            <p>If reminders do not appear, check your iPhone’s notification permissions and Focus settings. Even if you have disabled notifications in iOS, you can still turn off 每天提醒我練習 in the app to cancel the schedule.</p>
+          </div>
+        </section>
+        <section id="en-plan" aria-labelledby="en-plan-title">
+          <span class="number" aria-hidden="true">02</span>
+          <div>
+            <h2 id="en-plan-title">Can I start the 30-day plan on a different day?</h2>
+            <p>Yes. Open 今日 (Today), tap 30 天計畫, pick a day, and tap 設為今日計畫 (Set as today). Return to 今日 and tap 開始讀 (Start reading) to work through that day’s assignments in order. Complete them all to advance automatically the next day.</p>
+            <p>To compare two chapters, tap 理論比較 (Compare theories) on the Today screen and choose 自由比較 (Free comparison).</p>
+          </div>
+        </section>
+        <section id="en-answers" aria-labelledby="en-answers-title">
+          <span class="number" aria-hidden="true">03</span>
+          <div>
+            <h2 id="en-answers-title">How do I practice in English and check my answer in Chinese?</h2>
+            <p>Open 考古題 (Question Bank), then choose 歷屆考題 (Past Exams) or 樣題 (Samples). Open a question and select 英文 (English), 中文 (Chinese), or 中英對照 (Both). Tap the play icon to start timing, then draft an outline under 我的作答 (My Answer). Tap 查看提綱與參考解答 to reveal the outline and model answers. You can choose the answer language separately.</p>
+            <p>Expand 原始題面與來源 to check the source. Some past questions were reconstructed from memory and may be incomplete. Samples, English prompt drills, and mock exams are listed separately. The drills and mock exams include key points for self-review. Consult your institution for current exam rules.</p>
+            <p>Notes and drafts are saved automatically on your device. Find them again under 我的 (My Study), then 收藏、筆記與作答 (Bookmarks, Notes and Answers).</p>
+          </div>
+        </section>
+        <section id="en-progress" aria-labelledby="en-progress-title">
+          <span class="number" aria-hidden="true">04</span>
+          <div>
+            <h2 id="en-progress-title">Why didn’t my mastery score change after I finished a task?</h2>
+            <p>Checking off a task records what you completed that day. The mastery percentage in 我的 measures the share of chapters marked 已掌握 (Mastered) in this subject. You can set a chapter to 未開始 (Not started), 複習中 (Reviewing), or 已掌握 (Mastered).</p>
+            <p>For each recall card, answer from memory, tap 顯示答案 (Show answer), and rate your recall.</p>
+            <ul><li><strong>再練一次 (Again)</strong> lets you repeat the card after the round.</li><li><strong>還不熟 (Still learning)</strong> schedules the card for tomorrow. You can also retry it at the end of this round.</li><li><strong>已記住 (Remembered)</strong> schedules a review at least 3 days later. The interval grows with successful reviews, up to 60 days.</li></ul>
+            <p>When every card in the chapter has a latest rating of Remembered, the chapter moves to Mastered. Rating a card lower moves it back to Reviewing. If 今日到期 (Due today) is empty, try 未練習 (New) or 全部 (All).</p>
+          </div>
+        </section>
+        <section id="en-subjects" aria-labelledby="en-subjects-title">
+          <span class="number" aria-hidden="true">05</span>
+          <div>
+            <h2 id="en-subjects-title">How do I set up another course or exam?</h2>
+            <p>Tap the subject name at the top of 我的. Choose 博士班資格考 (Doctoral qualifying exam), 碩士班入學考 (Master’s entrance exam), or 大學課程 (University course). Enter a subject name. To use the built-in chapters and study plan, enable 沿用策略管理教材 before tapping 建立學習空間 (Create workspace).</p>
+            <p>For a blank subject, add theories and questions from 我的. Each subject keeps its own progress, bookmarks, drafts, and notes. If anything seems to be missing, check which subject is selected.</p>
+            <p>To set an exam date, open 考試設定與備份 (Exam settings and backups) under 我的. Enable 顯示考試倒數 (Exam countdown) and select the date.</p>
+          </div>
+        </section>
+        <section id="en-backups" aria-labelledby="en-backups-title">
+          <span class="number" aria-hidden="true">06</span>
+          <div>
+            <h2 id="en-backups-title">How do I move my notes and progress to a new phone?</h2>
+            <p>Your work is saved on this phone. There is no account sync. Export a backup before you move to a new iPhone or delete the app.</p>
+            <ol><li>On your current iPhone open 我的, then 考試設定與備份 (Settings and Backups). Tap 匯出備份 (Export backup). The unencrypted JSON file includes records and custom materials for all subjects. Choose a secure location you can access later.</li><li>Install Strategic Management on the new phone and make sure you can find the backup in Files. In the same settings screen, tap 還原備份 (Restore backup) and select the file exported by the iPhone app.</li><li>Check the number of subjects. <strong>確認還原 (Confirm restore) replaces all current subjects and records.</strong> To keep existing work, cancel and export it to a separate file first.</li></ol>
+            <p>If the import fails, check that the file has downloaded completely and has not been edited. For a storage error, check the space available on your iPhone and at the backup destination. If the app cannot read your records, reopen it and keep the existing backup. Deleting the app during troubleshooting can erase your local work.</p>
+          </div>
+        </section>
+          <aside>
+            <h2>Contact FireSparkle.Studio</h2>
+            <p>Include your app and iOS versions, the steps that led to the issue, and any error message. For a content issue, include the chapter or question ID. Please hide personal details and notes in screenshots and leave out backup files.</p>
+            <a class="email" href="mailto:firesparkle.studio@gmail.com">firesparkle.studio@gmail.com</a>
+          </aside>
+        </div>
+      </div>
+      <footer>
+        <span>FireSparkle.Studio</span>
+        <a href="/app/strategic-management/privacy/#en">Privacy policy</a>
+        <a href="#en">Back to top ↑</a>
+      </footer>
+    </article>
+  </main>
+  <script>
+    // Without JavaScript the language links jump to the full text below.
+    function showLanguage() {
+      const anchor = document.getElementById(location.hash.slice(1))
+      const requested = anchor && anchor.closest('article')
+      const defaultLanguage = /^zh(?:-|$)/i.test(navigator.language || 'zh') ? 'zh' : 'en'
+      const article = requested || document.getElementById(defaultLanguage)
+      for (const item of document.querySelectorAll('article')) item.hidden = item !== article
+      for (const link of document.querySelectorAll('.language a')) {
+        if (link.hash === '#' + article.id) link.setAttribute('aria-current', 'true')
+        else link.removeAttribute('aria-current')
+      }
+      document.documentElement.lang = article.lang
+      const name = article.id === 'en' ? 'Strategic Management' : '策略管理'
+      document.getElementById('brand').textContent = name
+      document.title = article.querySelector('h1').textContent + ' · ' + name
+      document.querySelector('meta[name="description"]').content = article.querySelector('.hero p').textContent
+      if (requested && anchor === article) window.scrollTo(0, 0)
+      else if (requested) anchor.scrollIntoView()
+    }
+    showLanguage()
+    window.addEventListener('hashchange', showLanguage)
+  </script>
+</body>
+</html>
