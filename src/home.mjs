@@ -53,6 +53,24 @@ export function renderHome({ site, apps, media, gallery, L, T, messageId, esc, a
  <div class="wrap steam-story-features"><p>${T('Branching stories')}</p><p>${T('40 local save slots')}</p><p>${T('Multiple endings')}</p></div>
 </section>
 
+<aside class="wrap tomorrow-promo" dir="ltr">
+ <a href="/tomorrow/">
+  <img src="/tomorrow/rooms/cover.jpg" alt="" width="1536" height="1024" loading="lazy">
+  <div lang="zh-Hant">
+   <span>臺灣心理恐怖遊戲　／　免下載</span>
+   <strong>明日　第一章・為妳</strong>
+   <p>明日失聯第五天。家裡的電話響了。</p>
+   <b>免費試玩第一章　→</b>
+  </div>
+  <div lang="en">
+   <span>Taiwanese psychological horror · Traditional Chinese</span>
+   <strong>Tomorrow　明日</strong>
+   <p>Five days after Mingri disappears, the phone rings.</p>
+   <b>Play Chapter I in your browser　→</b>
+  </div>
+ </a>
+</aside>
+
 <section id="steam-scenes" class="steam-scenes" aria-labelledby="steam-scenes-title"><div class="wrap">
  <div class="section-head"><div><p class="eyebrow">${L(esc(larry.short), esc(larry.en))} · <span dir="ltr">Steam</span></p><h2 id="steam-scenes-title">${T('Step inside the story')}</h2></div><a class="text-link" href="${appURL(larry)}">${T('Game details')}</a></div>
  <p class="steam-gallery-note">${T('Game screenshots are available in eight languages. Other website languages show English game screenshots.')}</p>

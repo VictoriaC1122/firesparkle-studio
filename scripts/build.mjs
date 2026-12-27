@@ -241,7 +241,7 @@ for (const kind of ['privacy', 'support']) {
   const entry = maplePage(kind, email);
   await save(entry.path.slice(1) + 'index.html', page(entry));
 }
-const urls = ['/app/maple-archive/privacy/', '/app/maple-archive/support/', '/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/app/compound-calculator/terms/', '/app/perfect-pig/community/', '/app/perfect-pig/delete-account/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
+const urls = ['/tomorrow/', '/app/maple-archive/privacy/', '/app/maple-archive/support/', '/app/adhd-compass/privacy/', '/app/adhd-compass/terms/', '/app/adhd-compass/support/', '/app/luxury-guide/privacy/', '/app/luxury-guide/terms/', '/app/luxury-guide/support/', '/app/compound-calculator/terms/', '/app/perfect-pig/community/', '/app/perfect-pig/delete-account/', '/', '/guides/games/', '/guides/apps/', '/privacy/', '/support/', '/website-privacy/', ...apps.flatMap((a) => [appURL(a), policyURL(a), supportURL(a)])];
 await save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map((u) => `  <url><loc>${siteURL}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 await save('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${siteURL}/sitemap.xml\n`);
 console.log(`Built FireSparkle.Studio website: ${apps.length} work pages, ${apps.length} privacy pages, ${apps.length} support pages, 7 shared pages, ${Object.values(media).reduce((n, m) => n + m.images.length, 0)} screenshots${base ? ` (base ${base})` : ''}.`);

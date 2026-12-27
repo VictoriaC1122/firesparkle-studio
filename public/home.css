@@ -186,3 +186,24 @@ html[data-script] .steam-hero h1 { font-size: clamp(38px, 4.6vw, 66px); font-wei
 .steam-promo-quote { margin: 20px 0; padding: 0; padding-inline-start: 18px; border-inline-start: 2px solid #a18a70; color: #e3d7c9; font-size: 16px; line-height: 1.9; text-align: start; overflow-wrap: anywhere; }
 .steam-promo-quote p { margin: 0; }
 .steam-promo-quote p + p { margin-top: .85em; }
+
+/* Chapter I is playable in Traditional Chinese. */
+.tomorrow-promo { margin-block-start:clamp(24px,4vw,55px) }
+.tomorrow-promo a { position:relative; display:block; isolation:isolate; overflow:hidden; border:1px solid #84684d7d; border-radius:var(--radius); background:#0c100f; padding:clamp(26px,4vw,54px); text-decoration:none }
+.tomorrow-promo img { position:absolute; inset:0 0 0 auto; z-index:-2; width:74%; height:100%; object-fit:cover; object-position:70% 19%; transition:transform .6s ease }
+.tomorrow-promo a::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#090d0c 26%,#090d0cd6 47%,#090d0c13 84%) }
+.tomorrow-promo div { width:min(64%,580px) }
+html:lang(zh) .tomorrow-promo [lang=en], html:not(:lang(zh)) .tomorrow-promo [lang=zh-Hant] { display:none }
+.tomorrow-promo span { font-size:13px; color:#ddbd8d; letter-spacing:.08em }
+.tomorrow-promo strong { display:block; font:500 clamp(26px,3.3vw,45px)/1.4 "Songti TC","Noto Serif TC",serif; margin-block:12px 8px; letter-spacing:.07em; color:#f2e6cd }
+.tomorrow-promo p { font-size:16px; line-height:1.65; margin:0; color:#ddd9cb }
+.tomorrow-promo b { display:inline-block; margin-block-start:22px; border:1px solid #c88666a6; border-radius:5px; padding:12px 18px; color:#fff3db; background:#69261c; font-size:15px; font-weight:500 }
+.tomorrow-promo a:hover b { background:#8d382a }
+@media (prefers-reduced-motion:no-preference) { .tomorrow-promo a:hover img { transform:scale(1.03) } }
+@media (max-width:660px) {
+  .tomorrow-promo img { width:100%; object-position:85% 20% }
+  .tomorrow-promo a { padding:115px 20px 22px }
+  .tomorrow-promo a::after { background:linear-gradient(0deg,#090d0cf7 8%,#090d0cba 59%,#090d0c10 90%),linear-gradient(90deg,#090d0c8c,transparent) }
+  .tomorrow-promo div {width:100%}
+  .tomorrow-promo p {font-size:14px}
+}
