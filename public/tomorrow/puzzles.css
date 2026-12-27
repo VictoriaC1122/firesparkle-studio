@@ -5,7 +5,7 @@
   --metal: #bd9765;
   --hairline: rgba(216,184,137,.29);
   --redpen: #842c21;
-  --type: "Songti TC", "STSong", "Noto Serif TC", "PMingLiU", serif;
+  --type: GenRyu, "Songti TC", "STSong", "Noto Serif TC", "PMingLiU", serif;
   --system: "PingFang TC", "Microsoft JhengHei", sans-serif;
   --numbers: "Courier New", monospace;
   width: 100%;
@@ -226,6 +226,11 @@
   background: #c96146;
   box-shadow: 0 0 6px #d0371c;
 }
+.mrp-captured .mrp-monitorHead span:first-child::before {
+  background: var(--paper);
+  box-shadow: none;
+}
+.mrp-captured .mrp-glass { outline: 1px solid #bbcaac55 }
 .mrp-glass {
   position: relative;
   overflow: hidden;

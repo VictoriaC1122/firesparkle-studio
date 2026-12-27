@@ -64,9 +64,16 @@ export function puzzle(id, root, api) {
     }
     passed = true
     api.sound('solved')
-    api.done()
+    if (check.capture) {
+      confirm.disabled = true
+      help.disabled = true
+      check.capture(() => api.done())
+    } else api.done()
   })
-  return () => panel.remove()
+  return () => {
+    check.dispose?.()
+    panel.remove()
+  }
 }
 
 // Three real paper edges. The two matching polygons share the same silhouette.
@@ -183,23 +190,60 @@ function cctv(body, api, clear) {
   near.hidden = true
   near.alt = ''
   near.src = api.url('props/cam-near.jpg')
-  let current = -1, swiping = null, approached = false, approachTimer
-  function uncover() {
-    // Do not trigger the scare behind a closed dialog or another tab.
-    if (current !== 1 || !body.isConnected || document.hidden || !body.getClientRects().length) return
-    if (!near.complete || !near.naturalWidth) return
-    approached = true
-    near.hidden = false
-    api.sound('static')
-    approachTimer = setTimeout(() => { near.hidden = true }, 440)
+  // The same shot can break through the live feed OR the captured still.
+  // Track how long it was actually visible; do not count background tabs,
+  // an unloaded image or a quick swipe across the right time as a sighting.
+  let current = -1, swiping = null, finish = null, frame = 0
+  let approached = !!api.seenLens?.(), elapsed = 0, exposed = 0, last = 0, captured = 0
+  function tick(now) {
+    if (!body.isConnected || current !== 1) return
+    const dt = Math.max(0, Math.min(90, now - last))
+    last = now
+    const bounds = glass.getBoundingClientRect()
+    const visible = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2) === glass
+    if (finish && !document.hidden) {
+      captured += dt
+      // Avoid trapping the player if the picture failed to load or the
+      // screen moved out of sight (e.g. orientation change during capture).
+      if (near.complete && !near.naturalWidth || captured > 1800 && (near.hidden || !visible)) {
+        finish()
+        return
+      }
+    }
+    if (!document.hidden && visible) {
+      if (near.hidden) {
+        elapsed += dt
+        const delay = finish ? 175 : 970
+        if (elapsed >= delay && near.complete && near.naturalWidth) {
+          near.hidden = false
+          api.sound('static')
+        }
+      } else {
+        exposed += dt
+        if (exposed >= 180 && !approached) {
+          approached = true
+          api.sawLens?.()
+        }
+        if (exposed >= 440) {
+          near.hidden = true
+          finish?.()
+          return
+        }
+      }
+    }
+    frame = requestAnimationFrame(tick)
   }
   function select(i) {
-    if (i === current) return
+    if (finish || i === current) return
     if (current !== -1) api.sound('static')
     current = i
-    clearTimeout(approachTimer)
+    cancelAnimationFrame(frame)
     near.hidden = true
-    if (current === 1 && !approached) approachTimer = setTimeout(uncover, 970)
+    if (current === 1 && !approached) {
+      elapsed = exposed = 0
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    }
     shots.forEach((pic, j) => { pic.hidden = i !== j })
     keys.forEach((b, j) => pressed(b, i === j))
     range.value = String(i)
@@ -220,7 +264,23 @@ function cctv(body, api, clear) {
   })
   glass.addEventListener('pointercancel', () => { swiping = null })
   select(0)
-  return () => ['信還在文件盒裡。', '', '門已經開了。往前找一格。'][current]
+  const check = () => ['信還在文件盒裡。', '', '門已經開了。往前找一格。'][current]
+  check.capture = done => {
+    if (approached && near.hidden) {
+      done()
+      return
+    }
+    finish = done
+    swiping = null
+    range.disabled = true
+    keys.forEach(key => { key.disabled = true })
+    unit.classList.add('mrp-captured')
+    header.firstChild.textContent = 'CAM 01　STILL'
+    // The player may have scrolled to reach the shutter on a short display.
+    glass.scrollIntoView({block:'nearest', behavior:'instant'})
+  }
+  check.dispose = () => cancelAnimationFrame(frame)
+  return check
 }
 
 // The contact print enlarges the two details that disappear on a small screen.

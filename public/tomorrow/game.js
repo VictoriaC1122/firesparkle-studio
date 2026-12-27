@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=d8d4d0b651b53f51'
-import {roam} from './roam.js?v=d8d4d0b651b53f51'
+import {puzzle} from './puzzles.js?v=3758f51394f1f79b'
+import {roam} from './roam.js?v=3758f51394f1f79b'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=d8d4d0b651b53f51'
+const url=path=>path+'?v=3758f51394f1f79b'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -15,10 +15,12 @@ const rooms={foyer:'玄關',living:'客廳',dining:'餐廳',landing:'樓梯口',
   hall:'走廊',parents:'父母房',mingri:'明日房',study:'書房',laundry:'洗衣陽台'}
 const upper=['hall','parents','mingri','study','laundry']
 const names={entry:'打開大門',outside:'走出公寓',down:'下樓',leave:'推開出口',newspaper:'報紙',bell:'對講機',shoe:'拖鞋',flashlight:'手電筒',photo:'相框',push:'推開矮櫃',diary:'日記碎片',letter:'信封',table:'餐桌',phone:'電話',month:'月曆',tap:'關水龍頭',cloth:'布巾',monitor:'監視器',warning:'除濕機便條',mother_coat:'灰色外衣',appliance_plate:'機身貼紙',parents_bed:'棉被',box:'衣箱',family_photo:'合照',registered_log:'代收簿',mothers_letter:'舊信',lining:'翻開內襯',spring_key:'小鑰匙',verify:'核對證物',news:'看電腦',sister_desk:'申請表',sister_computer:'公用資料夾',mingri_laptop:'訊息記錄',love_letter:'信紙',rental:'剪報',commute:'課表',penguin:'吊飾',fridge:'冰箱便條',service_receipt:'收據',figure:'靠近',skirt:'紅裙',feet:'桌底',seated:'椅子',chair_moved:'挪開椅子',history:'維修紀錄',breakfast:'購物明細',drawer:'書桌抽屜',replay:'重看影格',cache:'快取索引'}
-const defaultSave=()=>({room:'foyer',flags:{},view:'foyer',pending:'',lamp:true})
+const defaultSave=()=>({room:'foyer',flags:{},view:'foyer',pending:'',lamp:false})
 let state=load(storage,null)
 if(!state?.flags||!Object.hasOwn(rooms,state.room))state=defaultSave()
-let F=state.flags,data,views,clips,walker,loading,unavailable=false,mode='home',previous='',dismiss=null,toastID,cinema=null,dispose,visits=0,resetPosition=true
+let F=state.flags,data,views,clips,walker,loading,target=null,lastSaved=0,mode='home',previous='',dismiss=null,toastID,cinema=null,dispose,visits=0,resetPosition=true
+// Legacy web saves started with the torch in hand.
+if(state.begun&&!state.pose)F.flashlight=true
 const soundKey=storage+'.quiet'
 let quiet=!!load(soundKey,false)
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -27,6 +29,7 @@ function say(text){
   if(text)toastID=setTimeout(()=>{$('toast').hidden=true},3000)
 }
 function save(){
+  if(walker&&!resetPosition)state.pose=walker.pose()
   if(!store(storage,state)&&!visits++){say('瀏覽器無法儲存進度，請在這一頁繼續遊玩。')}
 }
 function mark(id){F[id]=true;save()}
@@ -50,7 +53,7 @@ const media=Promise.all(['world.json','rooms/rooms.json','audio/clips.json'].map
   .catch(()=>{say('讀取失敗，請重新整理頁面。');return false})
 
 // A single AudioContext is unlocked by the first gesture, including on iOS.
-let context,master,air,ring,wet
+let context,master,air,ring,wet,tv
 const effects=new Map(),sources=new Set()
 function unlock(){
   if(!context)try{
@@ -82,6 +85,8 @@ function ambience(){
   if(!exploring){air?.stop();air=null}
   const running=exploring&&state.room==='bathroom'&&!F.tap
   if(!running){wet?.stop();wet=null}else if(!wet)wet=play('water_near',.22,true)
+  const listening=exploring&&state.room==='parents'&&!F.box
+  if(!listening){tv?.stop();tv=null}else if(!tv)tv=play('listen_tv',.34,true)
   const calling=exploring&&((F.table&&!F.answered)||F.door_echo)
   if(!calling){ring?.stop();ring=null}else if(!ring)ring=play('phone_ring',state.room==='dining'?.47:.25,true)
 }
@@ -105,14 +110,18 @@ document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{
 
 function show(next){
   say('')
-  if(mode==='walk'&&next!=='walk')walker?.stop()
+  if(mode==='walk'&&next!=='walk'){
+    save();walker?.stop();target=null
+    $('use').hidden=true
+  }
   mode=next
   for(const id of ['home','play','walk','close','modal','movie','end']){
     $(id).hidden=!(id===next||(id==='play'&&['photo','walk'].includes(next))||(id==='close'&&next==='photo'))
   }
   if(next==='walk'){
-    walker.enter(resetPosition?views[state.room]:null)
+    walker.enter(resetPosition?(state.pose||views[state.room]):null)
     resetPosition=false
+    $('lamp').hidden=!F.flashlight
     $('lamp').setAttribute('aria-pressed',String(state.lamp))
   }
   ambience()
@@ -145,15 +154,15 @@ function help(){
   const p=panel('玩法')
   add(p,'small','明日　／　第一章　為妳')
   add(p,'h3','在公寓裡找出明日的下落')
-  add(p,'p','手機左手推搖桿移動，右手拖動畫面轉頭。直拿時先進入房間近景，按「自由走動」就能切換。')
+  add(p,'p','左手推搖桿走動，右手拖動畫面轉頭。走近物件，把視線移到上面，就能按下調查。別忘了低頭。')
   add(p,'p','電腦用 WASD 移動，拖曳滑鼠轉頭。E 近看，F 開關手電筒，M 開地圖，Esc 返回。')
-  add(p,'p','點畫面上的光點，或按物件名稱調查。打開地圖可以直達房間。進度自動留在這個瀏覽器，清除網站資料也會清除進度。')
+  add(p,'p','地圖上的紅箭頭是你現在的位置與面向。進度會自動留在這個瀏覽器。')
   add(p,'small','含家庭暴力、性暴力相關對話，部分場景有突發聲響與閃光。可隨時關閉聲音或略過過場。')
 }
 $('help').onclick=help
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v2.8.0　#163')
+  add(p,'small','明日　／　第一章　為妳　 v2.9.0　#164')
   add(p,'h3',floorName(state.room))
   const row=add(p,'div',null,'row')
   button(row,'繼續',back);button(row,'玩法',help)
@@ -178,7 +187,7 @@ function next(){
   if(F.door_echo)return ['dining','聽筒']
   if(F.answered)return ['foyer','門前']
   if(F.table)return ['dining','電話']
-  const path=[['newspaper','foyer','門口的報紙'],['photo','living','矮櫃上的相框'],['push','living','矮櫃下的刮痕'],['diary','living','矮櫃後面的紙片'],['letter','dining','桌上的信封'],['tap','bathroom','水龍頭'],['cloth','bathroom','水槽旁的布巾'],['cache','landing',F.damaged?'再開一次監視器':'監視器'],['warning','laundry','除濕機上的便條'],['laundry_key','laundry',F.mother_coat?'灰色外衣的口袋':'灰色外衣'],['news','study','電腦上的報導'],['box','parents','用銅鑰匙開衣箱'],['registered_log','parents','衣箱裡的代收簿'],['family_photo','parents','衣箱裡的合照'],['verify','parents','打開衣箱，核對證物']]
+  const path=[['flashlight','foyer','鞋櫃上的手電筒'],['newspaper','foyer','門口的報紙'],['photo','living','矮櫃上的相框'],['push','living','矮櫃下的刮痕'],['diary','living','矮櫃後面的紙片'],['letter','dining','桌上的信封'],['tap','bathroom','水龍頭'],['cloth','bathroom','水槽旁的布巾'],['cache','landing',F.damaged?'再開一次監視器':'監視器'],['entered','parents','床邊的衣箱'],['warning','laundry','除濕機上的便條'],['laundry_key','laundry',F.mother_coat?'灰色外衣的口袋':'灰色外衣'],['news','study','電腦上的報導'],['box','parents','用銅鑰匙開衣箱'],['registered_log','parents','衣箱裡的代收簿'],['family_photo','parents','衣箱裡的合照'],['verify','parents','打開衣箱，核對證物']]
   for(const [id,r,label] of path)if(!F[id])return [r,label]
   return ['dining','回到餐桌']
 }
@@ -189,7 +198,7 @@ function floorName(id){return (upper.includes(id)?'三樓':'二樓')+'　'+rooms
 function clue(parent){
   const [id,tip]=next()
   add(parent,'p',floorName(id)+'　／　'+tip)
-  button(parent,'前往'+rooms[id],()=>go(id),'trip')
+  button(parent,'查看平面圖',()=>map(upper.includes(id)?1:0,id),'trip')
 }
 function hint(){
   const p=panel('調查方向')
@@ -197,44 +206,72 @@ function hint(){
   clue(p)
 }
 $('hint').onclick=hint
-function map(){
-  const p=panel('公寓地圖')
-  const grid=add(p,'div',null,'plan')
-  for(const [n,ids] of [['二樓',['kitchen','bathroom','spring','landing','living','dining','foyer']],['三樓',['study','laundry','mingri','hall','parents']]]){
-    const level=add(grid,'div')
-    add(level,'h4',n)
-    const routes=add(level,'div',null,'routes')
-    for(const id of ids){
-      const b=button(routes,rooms[id]+(id==='spring'&&!F.spring_key?' ‧ 鎖':''),()=>go(id),id===state.room?'here':'')
-      b.dataset.go=id
-    }
+// Layout comes from the paper on the shoe cabinet in the desktop game.
+function map(level,goal){
+  const {foot:[x,y,z],yaw}=walker.pose()
+  const here=+(y>=1.5)
+  if(!Number.isInteger(level))level=here
+  const root=panel('公寓平面圖')
+  root.classList.add('map-sheet')
+  const tabs=add(root,'div',null,'map-tabs')
+  for(const [i,label] of ['二樓','三樓'].entries()){
+    const b=button(tabs,label,()=>map(i,goal))
+    b.setAttribute('aria-pressed',String(i===level))
   }
-  add(p,'small','點房間直接調查。進度會自動儲存在此裝置。')
-  const row=add(p,'div',null,'row')
-  button(row,'看提示',hint)
-  button(row,'自由走動',startWalk)
-  if(F.laundry_key||F.spring_key)add(p,'p',('隨身　'+(F.laundry_key?'衣箱鑰匙　':'')+(F.spring_key?'春日房鑰匙':'')))
+  const drawing=add(root,'canvas',null,'blueprint')
+  drawing.width=820;drawing.height=964
+  drawing.setAttribute('aria-label',floorName(state.room))
+  const ctx=drawing.getContext('2d')
+  ctx.scale(2.2,2.2);ctx.translate(-14,14)
+  const paper='#e3d7bb',ink='#4a3d30'
+  const sheet=data.plans[level]
+  const key=({foyer:'entrance',dining:'living',landing:'stairs',hall:'landing',spring:'sister',laundry:'utility'})[goal]||goal
+  function stroke(x,y,u,v,color=ink,width=1.65){
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  for(const [id,{path,at,label}] of Object.entries(sheet.areas)){
+    ctx.beginPath()
+    for(const pt of path)ctx.lineTo(...pt)
+    ctx.closePath()
+    if(id===key){ctx.fillStyle='#a937272b';ctx.fill()}
+    ctx.lineWidth=1.8;ctx.strokeStyle=ink;ctx.stroke()
+    const words=({sister:'春日房',mingri:'明日房',parents:'父母房',stairs:'樓梯',living:'客餐廳'})[id]||label
+    ctx.fillStyle=id===key?'#8f2c26':ink
+    ctx.font='18px Iansui, GenRyu, serif'
+    words.split('\n').forEach((t,i,a)=>ctx.fillText(t,at[0],at[1]+(i-(a.length-1)/2)*21))
+  }
+  for(const line of sheet.doors)stroke(...line,paper,5)
+  for(const line of sheet.windows)stroke(...line,'#77888b',4)
+  for(let i=0;i<8;i++)stroke(257,247+i*7,328,247+i*7,ink,1)
+  if(level===here){
+    // The original drawing uses different scales for the two corridors.
+    const stations=[[-7.55,0],[-3.46,105],[-2.35,145],[-.75,185],[1.59,245],[3.57,320],[5.29,375],[7.24,410]]
+    const j=stations.findIndex(a=>a[0]>z)
+    const [a,b]=stations[Math.max(0,j-1)], [c,d]=stations[Math.max(1,j)]
+    ctx.translate(200+x*33.333,b+(d-b)*(z-a)/(c-a))
+    ctx.rotate(yaw)
+    ctx.fillStyle='#92281e';ctx.strokeStyle='#f8eacc';ctx.lineWidth=2.25
+    ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.stroke()
+  }
+  add(root,'small',goal?'找一找　'+rooms[goal]:'紅色箭頭　你的位置與面向')
+  if(F.laundry_key||F.spring_key)add(root,'small',('隨身　'+(F.laundry_key?'衣箱鑰匙　':'')+(F.spring_key?'春日房鑰匙':'')))
 }
-$('map').onclick=map
+$('map').onclick=()=>map()
 
 function enterRoom(id){
   if(id===state.room)return
   if(id==='parents'){
     if(F.entered&&!F.occupied){F.occupied=true;play('return_springs');play('return_lung',.26)}
-    else{F.entered=true;play('creak',.32)}
+    else play('creak',.32)
   }
   if(id==='hall'&&!F.steps){F.steps=true;play('horror_hall_steps',.49)}
   if(id==='bathroom'&&F.tap)play('horror_return_drips',.4)
   if(id==='landing'&&F.cache&&!F.echo){F.echo=true;play('return_knock',.33)}
   state.room=id;state.view=id;save();ambience()
 }
-function go(id){
-  if(id==='spring'&&!F.spring_key){
-    play('latch');say(F.box?'再看一次衣箱裡的內襯。':'房門上了鎖。')
-    return
-  }
-  enterRoom(id);resetPosition=true
-  view(id)
+function foundBed(){
+  if(!F.entered&&!F.occupied)mark('entered')
 }
 function view(id){
   state.view=id
@@ -253,61 +290,50 @@ function setPhoto(id){
   setPhotoSize(changed)
   return box
 }
+function label(key){
+  if(key==='mother_coat'&&F.mother_coat&&!F.laundry_key)return '摸口袋'
+  if(key==='diary'&&F.diary)return '重讀日記'
+  if(key==='tap'&&F.tap)return '水龍頭'
+  if(key==='monitor'&&F.damaged)return F.cache?'重看錄影':'重開螢幕'
+  if(key==='phone'&&F.table)return F.answered?'拿起聽筒':'接電話'
+  if(key==='box'&&state.view==='trunk'&&!F.box)return F.laundry_key?'用銅鑰匙開鎖':'拉開銅鎖'
+  if(key==='lining'&&F.spring_key)return '內襯'
+  if(key==='parents_bed'&&state.view==='bed')return '碰一下'
+  return ({figure:'門把',wardrobe:'衣櫃',spring:'春日房門',seated:'靠近椅背'})[key]||names[key]
+}
+function resumeWalk(){
+  state.view=state.room
+  show('walk');save()
+}
+// Close-ups are only for the object in reach. They never open a room.
 function renderView(){
-  const r=state.room,f=state.view
-  let sid=f,extra=[],omit=['fold_corner','hanging_sleeves','washer_controls']
-  if(f==='parents'&&F.occupied)sid='parents2'
+  const f=state.view
+  let sid=f,extra=[]
   if(f==='bed'&&F.occupied)sid='bed2'
-  if(f==='living'&&F.push)sid='living2'
-  if(f==='foyer'&&F.answered&&!F.door_echo)sid='figure'
-  if(f==='dining'&&F.answered)sid='burned'
+  if(f==='door'&&F.loop)sid='door_loop'
   if(f==='trunk'&&F.box)sid='trunk2'
-  if(f==='trunk2'||sid==='trunk2')extra.push('verify')
+  if(sid==='trunk2')extra.push('verify')
   if(f==='door')extra.push('outside')
   if(f==='outside')extra.push('down')
   if(f==='down')extra.push('leave')
-  if(f==='parents')extra.push('wardrobe')
-  if(f==='dining'&&!F.table)extra.push('feet')
-  if(f==='landing')extra.push('upstairs')
-  if(f==='landing'&&F.cache)extra.push('cache')
-  if(f==='study'&&F.news)extra.push('history','drawer')
-  if(f==='kitchen')extra.push('breakfast')
-  if(f==='mingri')extra.push('penguin')
-  if(f==='laundry'){omit.push('appliance_plate');extra.push('dryer')}
-  if(f==='hall')extra.push('study','laundry','mingri','parents','landing')
-  if(f==='trunk3'&&F.spring_key){state.view='trunk';return renderView()}
-  if(!views[sid]){state.view=r;return renderView()}
-  $('room').textContent=floorName(r)
+  if(!views[sid]||rooms[sid]){resumeWalk();return}
+  $('room').textContent=f==='down'?'一樓　出口':f==='outside'?'二樓　樓梯間':floorName(state.room)
   const photo=setPhoto(sid),items=$('items')
   items.replaceChildren()
+  if(f==='bed')foundBed()
   const points=views[sid].points
-  const labels={dryer:'除濕機',wardrobe:'衣櫃',upstairs:'上三樓',landing:'下二樓',...rooms}
-  if(f==='hall')labels.landing='下二樓'
-  if(F.mother_coat)labels.mother_coat=F.laundry_key?'灰色外衣':'摸口袋'
-  if(F.tap)labels.tap='水龍頭'
-  if(F.damaged)labels.monitor=F.cache?'重看監視器':'重開監視器'
-  if(F.diary)labels.diary='日記'
-  if(f==='trunk'&&!F.box)labels.box=F.laundry_key?'用銅鑰匙開鎖':'拉開銅鎖'
-  if(f==='bed')labels.parents_bed='碰一下'
-  if(F.table)labels.phone=F.answered&&!F.door_echo?'聽筒':'接電話'
-  if(F.door_echo)labels.phone='拿起聽筒'
-  if(F.spring_key)labels.lining='內襯'
   for(const key of [...Object.keys(points),...extra]){
-    if(omit.includes(key))continue
-    const label=labels[key]||names[key]||key
-    const inspected=!!F[key]&&!['phone','table','box','mother_coat','parents_bed'].includes(key)
-    const cls=inspected?'seen':key==='verify'||key==='spring_key'||(key==='phone'&&F.table)?'keyitem':''
-    const b=button(items,label,()=>use(key),cls);b.dataset.use=key
-    if(!points[key])continue
+    if(['fold_corner','hanging_sleeves','washer_controls'].includes(key))continue
+    const title=label(key)
+    const cls=F[key]&&['registered_log','mothers_letter','family_photo'].includes(key)?'seen':
+      ['verify','spring_key'].includes(key)?'keyitem':''
+    const b=button(items,title,()=>use(key),cls);b.dataset.use=key
+    if(!points[key]||['bed','chair','feet'].includes(f))continue
     const pin=button(photo,'',()=>use(key),'pin '+cls)
-    pin.title=label;pin.setAttribute('aria-label',label)
+    pin.title=title;pin.setAttribute('aria-label',title)
     add(pin,'span');pin.style.left=points[key][0]+'%';pin.style.top=points[key][1]+'%'
   }
-  if(f!==r)button(items,'退開',()=>view(r),'move')
-  else{
-    if(!unavailable)button(items,'自由走動',startWalk,'move')
-    button(items,'換房間',map,'move')
-  }
+  button(items,'退開',resumeWalk,'move')
 }
 new ResizeObserver(()=>{if(mode==='photo')setPhotoSize(true)}).observe($('picture'))
 function setPhotoSize(center=false){
@@ -315,34 +341,42 @@ function setPhotoSize(center=false){
   const portrait=matchMedia('(max-aspect-ratio:4/5)').matches
   const w=portrait?Math.max(b.clientWidth,Math.round(b.clientHeight*1.5)):Math.min(b.clientWidth,b.clientHeight*1.5)
   $('photo').style.width=w+'px';$('photo').style.height=w/1.5+'px'
-  if(center||!portrait)b.scrollLeft=(views[id]?.focus??50)*w/100-b.clientWidth/2
+  const focus=views[id]?.focus
+  if(center||!portrait)b.scrollLeft=(focus??50)*w/100-b.clientWidth/2
 }
-function zone([x,y,z],front){
-  if(y>.2&&y<2.8)return y>=1.5?'hall':'landing'
-  if(y>=2.8){
-    if(x< -1.19&&z>1.6)return 'parents'
-    if(x< -1.19&&z>=-3.47)return 'mingri'
-    if(x<0&&z< -3.47)return 'study'
-    if(x>0&&z< -5.69)return 'laundry'
-    return 'hall'
+function look(pos,front,seen){
+  if(mode!=='walk')return
+  const room=seen.room
+  if(room==='stairs'||room==='passage'){
+    $('room').textContent=room==='stairs'?'樓梯間':'二樓　走道'
+  }else{
+    enterRoom(room)
+    if(seen.seesBed)foundBed()
+    $('room').textContent=floorName(room)
   }
-  if(x< -1.18&&z>-.8&&z<3.55)return 'spring'
-  if(x>1.32&&z<-.62)return 'bathroom'
-  if(z< -2.29||x< -1.18&&z<-.8)return 'kitchen'
-  if(z<3.56)return 'landing'
-  if(x>-.84&&front[0]>-.6&&front[2]>.2||z>6&&x>-.96)return 'foyer'
-  if(x< -1.59&&z<5.14&&front[2]<.26)return 'living'
-  if(x>0&&front[2]<-.72)return 'landing'
-  return 'dining'
+  target=seen.target
+  const use=$('use')
+  use.hidden=!target
+  use.disabled=!target
+  if(target){
+    if(use.dataset.use!==target)use.dataset.use=target
+    const title=label(target)
+    if(use.textContent!==title)use.textContent=title
+  }else delete use.dataset.use
+  const now=performance.now()
+  if(now-lastSaved>1800){lastSaved=now;save()}
 }
-function look(pos,front){
-  const zoneId=zone(pos,front)
-  enterRoom(zoneId)
-  $('room').textContent=floorName(zoneId)
-  $('use').textContent='近看'+rooms[zoneId]
+function inspect(){
+  if(mode==='walk'&&target&&!$('use').hidden){
+    const id=target
+    target=null
+    $('use').hidden=true
+    use(id)
+    walker.update()
+  }
 }
-function inspect(){if(mode==='walk')view(state.room)}
 function toggleLamp(){
+  if(!F.flashlight)return
   state.lamp=!state.lamp
   $('lamp').setAttribute('aria-pressed',String(state.lamp))
   walker?.update();play('click');save()
@@ -350,28 +384,23 @@ function toggleLamp(){
 $('lamp').onclick=toggleLamp
 $('use').onclick=inspect
 function fallback(){
-  unavailable=true;walker=null
-  if(mode==='walk'||mode==='photo'||mode==='modal'){
-    view(state.room)
-    say('3D 暫時無法使用，請點房間內的物件，從地圖移動。')
-  }
+  walker?.stop()
+  const p=panel('公寓暫時無法載入',title)
+  add(p,'p','請確認瀏覽器能使用 WebGL 2，並檢查網路連線。進度保存在這個裝置上。')
+  button(p,'重新載入',()=>location.reload(),'trip')
 }
 async function startWalk(){
-  if(unavailable){fallback();return}
-  if(mode==='modal')back()
   if(!walker){
-    say('正在載入公寓…')
-    const counter=state
     loading??=roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,lost:fallback,
       step:h=>play(h>.01&&h<2.99?'stair2':h>=2.99?'floor_creak':'tile2',.24)}).catch(e=>{console.warn(e.message);return null})
     walker=await loading
-    if(state!==counter||mode!=='photo')return
-    if(!walker){fallback();return}
+    if(!walker){fallback();return false}
   }
+  state.view=state.room
   show('walk')
   setTimeout(()=>{$('tutorial').hidden=true},6500)
+  return true
 }
-
 
 const documentPhotos=['newspaper','letter','photo','cloth','warning','commute','rental','breakfast','family_photo','registered_log','diary']
 function read(key,revisit=false){
@@ -381,12 +410,13 @@ function read(key,revisit=false){
   const after=()=>{
     if(revisit){pauseMenu();return}
     if(key==='cloth'&&state.pending==='floor')film('floor')
-    if(key==='warning'&&state.view==='dryer')view('laundry')
+
     if(first&&key==='news'){
       play('horror_screen_fault',.3)
       if(!reduced)$('play').animate([{filter:'brightness(.28)'},{filter:'brightness(1)'}],630)
     }
   }
+  if(first&&key==='news')play('listen_cough',.39)
   play('paper',.32)
   if(!revisit){
     if(first&&key==='cloth')state.pending='floor'
@@ -413,9 +443,11 @@ function read(key,revisit=false){
     })
   }
   const page=add(el,'div',null,'paper')
+  if(['diary','fridge','warning','photo','love_letter','mothers_letter'].includes(key))page.classList.add('hand')
   add(page,'h3',heading)
   add(page,'p',text)
   const tools=add(el,'div',null,'docTools')
+  if(key==='news'||key==='fire_report')button(tools,'維修紀錄',()=>read('service_history'))
   button(tools,'放下',back)
 }
 function detail(path,name,after){
@@ -436,10 +468,91 @@ function messages(){
   for(const id of data.order)button(nav,data.people[id],()=>choose(id))
   choose(data.order[0]);mark('mingri_laptop')
 }
+function later(ms,id,gain){
+  const owner=state
+  setTimeout(()=>{if(state===owner&&!document.hidden&&!['home','end'].includes(mode))play(id,gain)},ms)
+}
+// Keep the scraps face down until the person in the hall has gone.
+// Time only advances in the foreground, even with sound turned off.
+function atDoor(){
+  const el=add(popup('十一月十九日'),'div',null,'watch-page')
+  image(el,'rooms/watch_clear.jpg','watch-door','門縫')
+  const feet=image(el,'rooms/watch.jpg','watch-door','門外的拖鞋')
+  feet.hidden=true
+  const sheet=add(el,'div','11 月 19 日','watch-paper')
+  const line=add(el,'div','','watch-question')
+  line.setAttribute('aria-live','polite')
+  line.hidden=true
+  let t=0,hidden=false,caught=false,away=false,ready=false,handle=false,frame,now=performance.now()
+  const sounds=[]
+  const cue=(id,gain)=>sounds.push(play('listen_'+id,gain))
+  function hide(){
+    if(caught||away)return
+    hidden=!hidden
+    sheet.hidden=hidden
+    cover.textContent=hidden?'重新翻開':'收起日記'
+    play('paper',hidden?.28:.44)
+    if(!hidden&&t>=1.97)notice()
+  }
+  function notice(){
+    caught=true
+    t=4.05
+    cover.hidden=true
+    if(!handle)cue('handle',.55)
+    line.textContent='妳在裡面做什麼？'
+    line.hidden=false
+    cue('mom',.66)
+  }
+  function turn(){
+    if(!ready)return
+    tryPuzzle('diary')
+  }
+  const cover=button(el,'收起日記',hide,'watch-hide')
+  const read=button(el,'翻開日記',turn,'watch-read')
+  read.hidden=read.disabled=true
+  $('back').hidden=true
+  play('paper',.25)
+  cue('near',.55)
+  function tick(next){
+    if(!document.hidden)t+=Math.min(.1,(next-now)/1000)
+    now=next
+    if(t>=1.97&&!away)feet.hidden=false
+    if(t>=2.88&&!hidden&&!handle&&!caught){handle=true;cue('handle',.6)}
+    if(t>=4.05&&!hidden&&!caught)notice()
+    if(!away&&t>=(caught?6.25:3.37)&& (hidden||caught)){
+      away=true;cover.hidden=true;line.hidden=true;cue('away',.39)
+    }
+    if(away&&t>=(caught?6.64:3.76))feet.hidden=true
+    if(away&&t>=(caught?7.48:4.56)){
+      ready=true
+      F.door_caught=caught;mark('door_passed')
+      read.hidden=read.disabled=false
+      $('back').hidden=false
+      return
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  function key(e){
+    if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
+    if(e.code==='KeyE'||e.code==='Escape'&&!ready){
+      e.preventDefault();e.stopImmediatePropagation()
+      if(ready)turn()
+      else if(!hidden||e.code!=='Escape')hide()
+    }
+  }
+  frame=requestAnimationFrame(tick)
+  window.addEventListener('keydown',key,true)
+  dispose=()=>{
+    cancelAnimationFrame(frame)
+    window.removeEventListener('keydown',key,true)
+    $('back').hidden=false
+    for(const sound of sounds)sound?.stop()
+  }
+}
 function tryPuzzle(id){
   const headings={diary:'日記碎片',cctv:'十一月十九日',identity:'誰拿了信？',dates:'十一月'}
   const el=popup(headings[id])
-  dispose=puzzle(id,el,{data,url,say,sound:name=>play(({tap:'click',error:'horror_screen_fault',solved:'latch',static:'horror_screen_fault'})[name]||name,.29),
+  dispose=puzzle(id,el,{data,url,say,seenLens:()=>!!(F.monitor_near||F.cache),sawLens:()=>mark("monitor_near"),sound:name=>play(({tap:'click',error:'horror_screen_fault',solved:'latch',static:'horror_screen_fault'})[name]||name,.29),
     done(){
       if(id==='diary'){read('diary');return}
       if(id==='cctv'){mark('cache');back();play('horror_entry_latch');return}
@@ -448,36 +561,47 @@ function tryPuzzle(id){
     }})
 }
 function use(key){
-  if(mode!=='photo')return
+  if(mode!=='photo'&&mode!=='walk')return
   const f=state.view
   say('')
-  if(Object.hasOwn(rooms,key)){go(key);return}
+
   switch(key){
+    case 'spring':play('latch');say(F.spring_key?'門鎖開了。':'房門上了鎖。');break
     case 'entry':play('horror_entry_latch');play('creak',.35);view('door');break
     case 'outside':play('threshold');view('outside');break
     case 'down':play('horror_hall_steps');view('down');break
     case 'leave':
       play('horror_entry_latch');play('pulse',F.loop?.31:.59)
       if(!F.loop)play('gasp2',.28)
-      mark('loop');view('foyer')
-      if(!reduced)$('picture').animate([{opacity:0},{opacity:0,offset:.58},{opacity:1}],1200)
+      mark('loop');resetPosition=true;delete state.pose;state.room='foyer';resumeWalk()
+      if(!reduced)$('walk').animate([{opacity:0},{opacity:0,offset:.58},{opacity:1}],1200)
       break
-    case 'upstairs':go('hall');break
-    case 'shoe':case 'bell':
-      if(key==='bell'&&f!=='intercom'){view('intercom');return}
+    case 'bell':
+      if(f!=='intercom')view('intercom')
+      play('click');if(!F.intercom){mark('intercom');play('return_knock')}
+      break
+    case 'shoe':
       play('click')
       if(!F.bell){F.bell=true;F.shoe=true;film('shoe')}
       else play('return_knock')
       break
     case 'flashlight':
-      state.lamp=true;mark(key);play('click');renderView()
-      say('拿起手電筒。自由走動時可開關。')
+      state.lamp=true;mark(key);play('click');$('lamp').hidden=false;$('lamp').setAttribute('aria-pressed','true')
+      say('拿起手電筒。')
       break
-    case 'push':play('drag');mark(key);view('living');break
-    case 'diary':if(F.diary)read('diary');else tryPuzzle('diary');break
+    case 'push':
+      play('drag');mark(key)
+      for(const id of ['watch_clear','watch'])new Image().src=url('rooms/'+id+'.jpg')
+      later(1190,'listen_above',.65)
+      break
+    case 'diary':
+      if(F.diary)read('diary')
+      else if(F.door_passed)tryPuzzle('diary')
+      else atDoor()
+      break
     case 'tap':
       play('valve')
-      if(!F.tap){F.tap=true;film('water')}else play('horror_return_drips',.3)
+      if(!F.tap){F.tap=true;film('water');later(650,'listen_breath',.43)}else play('horror_return_drips',.3)
       break
     case 'cloth':if(!F.tap){play('water_near');say('先把水關掉。');return}read('cloth');break
     case 'monitor':
@@ -487,14 +611,12 @@ function use(key){
         detail(url('props/fault.jpg'),'檔案損毀')
       }else tryPuzzle('cctv')
       break
-    case 'dryer':view('dryer');break
     case 'warning':
-      if(f==='laundry')view('dryer')
       read(key)
       break
     case 'mother_coat':
       play('cloth_shift')
-      if(f==='laundry'||f==='dryer')view('coat')
+      if(mode==='walk')view('coat')
       if(!F.mother_coat){mark('mother_coat');renderView();play('pipe_tick')}
       else if(!F.laundry_key){F.laundry_key=true;play('latch');film('wall')}
       else say('口袋空了。')
@@ -502,6 +624,10 @@ function use(key){
     case 'box':
       if(f!=='trunk'){view('trunk');play('creak');break}
       if(!F.laundry_key){play('latch');say('上了鎖。');break}
+      if(!F.box){
+        play('listen_off',.6)
+        later(850,F.door_caught?'listen_handle':'listen_stairs',.51)
+      }
       mark('box');play('return_latch');view('trunk')
       break
     case 'lining':
@@ -528,6 +654,7 @@ function use(key){
     case 'skirt':film('skirt');break
     case 'mingri_laptop':messages();break
     case 'sister_computer':{
+      if(!F.heard_spring){mark('heard_spring');play('listen_sob',.38)}
       const p=panel('公用資料夾')
       add(p,'h3','玄關監視器　／　原始檔索引')
       add(p,'p','CAM 01　　玄關\n11 / 02　13:40　讀取失敗\n11 / 19　19:12　僅存三張快取\n11 / 23　21:17　最後索引\n\n原始影片讀取失敗\n快取位置　樓梯口螢幕')
@@ -540,21 +667,21 @@ function use(key){
       if(F.door_echo){film('ending');break}
       if(F.table){play(F.answered?'horror_door_knocks':'phone_ring');break}
       if(!ready()){
-        if(!F.chair){mark('chair');play('drag');view('chair')}
+        if(F.loop&&!F.diary&&!F.chair){mark('chair');play('drag');view('chair')}
         else hint()
         break
       }
       if(F.solved)film('table');else tryPuzzle('dates')
       break
-    case 'seated':case 'chair_moved':play('echo_dining',.38);view('dining');break
+    case 'seated':case 'chair_moved':play('echo_dining',.38);resumeWalk();break
     case 'phone':
       if(F.door_echo){view('phone');film('ending')}
       else if(F.table&&!F.answered){view('ring');film('call')}
       else{play('receiver',.5);view('phone')}
       break
     case 'figure':
-      mark('door_echo');play('return_cut',.4);view('foyer')
-      if(!reduced)$('picture').animate([{opacity:0},{opacity:0,offset:.45},{opacity:1}],750)
+      mark('door_echo');play('return_cut',.4);ambience()
+      if(!reduced)$('walk').animate([{opacity:0},{opacity:0,offset:.45},{opacity:1}],750)
       break
     default:if(data.docs[key]||key==='letter')read(key)
   }
@@ -586,7 +713,7 @@ function film(key,replay=false){
     $('still').removeAttribute('src')
     if(!replay){
       F['watched_'+key]=true
-      if(key==='table')F.table=true
+      if(key==='table'){F.table=true;play('listen_stairs',.49)}
       if(key==='call')F.answered=true
       if(key==='ending')F.done=true
       state.pending=''
@@ -594,7 +721,7 @@ function film(key,replay=false){
       save()
       if(F.done){show('end');return}
     }
-    view(state.view)
+    resumeWalk()
     if(replay)return
     if(key==='wall')say('銅鑰匙　／　衣箱')
     if(key==='call')play('horror_door_knocks',.64)
@@ -635,19 +762,25 @@ $('skip').onclick=()=>cinema?.finish()
 $('pause').onclick=pauseMovie
 async function begin(fresh){
   unlock()
+  if($('start').disabled)return
   $('start').disabled=true
-  const ok=await media
-  $('start').disabled=false
-  if(!ok){location.reload();return}
-  if(fresh||F.done){state=defaultSave();F=state.flags}
-  if(!state.begun)play('horror_entry_latch',.54)
-  state.begun=true
-  if(!views[state.view])state.view=state.room
-  if(state.pending&&clips.films[state.pending]){film(state.pending);return}
-  resetPosition=true
-  view(state.view)
-  if(innerWidth>innerHeight&&state.view===state.room&&!F.answered&&!F.table&&!unavailable)startWalk()
+  const busy=$('loading')
+  busy.hidden=false
+  try{
+    if(!await media){fallback();return}
+    if(fresh||F.done){state=defaultSave();F=state.flags}
+    resetPosition=true
+    if(!await startWalk())return
+    if(!state.begun){play('horror_entry_latch',.54);play('phone_ring',.27)}
+    state.begun=true
+    save()
+    if(state.pending&&clips.films[state.pending])film(state.pending)
+  }finally{
+    busy.hidden=true
+    $('start').disabled=false
+  }
 }
+window.addEventListener('pagehide',()=>{if(mode==='walk')save()})
 $('start').onclick=()=>begin(false)
 $('again').onclick=()=>begin(true)
 $('new').onclick=()=>{
@@ -668,18 +801,15 @@ window.addEventListener('keydown',e=>{
     if(mode==='modal')back()
     else if(mode==='movie')pauseMovie()
     else if(mode==='walk')pauseMenu()
-    else if(mode==='photo'){
-      if(state.view!==state.room)view(state.room)
-      else if(walker)startWalk()
-      else pauseMenu()
-    }
+    else if(mode==='photo')resumeWalk()
     return
   }
+  if(mode==='modal'&&e.code==='KeyM'&&$('content').querySelector('.map-sheet')){back();return}
   if(mode==='modal'&&e.code==='KeyE'&&!$('content').querySelector('.mrp')){back();return}
   if(!['walk','photo'].includes(mode))return
   if(e.code==='KeyM')map()
   else if(e.code==='KeyF'&&mode==='walk')toggleLamp()
   else if(e.code==='KeyE'&&mode==='walk')inspect()
-  else if(e.code==='KeyE'&&mode==='photo'&&walker)startWalk()
+  else if(e.code==='KeyE'&&mode==='photo')resumeWalk()
   else if(e.code==='KeyH')hint()
 })
