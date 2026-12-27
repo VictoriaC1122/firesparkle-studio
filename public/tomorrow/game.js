@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=3758f51394f1f79b'
-import {roam} from './roam.js?v=3758f51394f1f79b'
+import {puzzle} from './puzzles.js?v=5565fbefd812ed77'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=5565fbefd812ed77'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=3758f51394f1f79b'
+const url=path=>path+'?v=5565fbefd812ed77'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -103,7 +103,7 @@ volume()
 document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{
   const link='https://firesparkle.com/tomorrow/'
   try{
-    if(navigator.share)await navigator.share({title:'明日｜第一章・為妳',text:'明日失聯第五天。家裡的電話響了。',url:link})
+    if(navigator.share)await navigator.share({title:'明日｜第一章・為妳',text:'明日失聯第五天。那通電話，是誰接的？',url:link})
     else{await navigator.clipboard.writeText(link);say('試玩連結已複製')}
   }catch(e){if(e.name!=='AbortError')window.prompt('複製試玩連結',link)}
 })
@@ -162,7 +162,7 @@ function help(){
 $('help').onclick=help
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v2.9.0　#164')
+  add(p,'small','明日　／　第一章　為妳　 v2.13.0　#169')
   add(p,'h3',floorName(state.room))
   const row=add(p,'div',null,'row')
   button(row,'繼續',back);button(row,'玩法',help)
@@ -457,13 +457,53 @@ function detail(path,name,after){
   pic.onclick=back
 }
 function messages(){
-  const p=panel('訊息記錄')
-  add(p,'small','明日　／　離線')
+  const desk=add(popup('訊息記錄（本機節錄）'),'div',null,'msgdesk')
+  const icons=add(desk,'div',null,'shortcuts')
+  icons.setAttribute('aria-hidden','true')
+  shortcuts.forEach((labels,i)=>{
+    const tile=add(icons,'div'),icon=add(tile,'canvas')
+    icon.width=icon.height=112
+    const ctx=icon.getContext('2d')
+    ctx.scale(2,2);drawShortcut(ctx,i)
+    add(tile,'span',labels.join('\n'))
+  })
+  const p=add(desk,'div',null,'msn')
+  add(p,'div','MSN Messenger　明日（離線）','titlebar')
   const nav=add(p,'div',null,'files')
   const list=add(p,'div',null,'thread')
-  const choose=id=>{
-    list.textContent=data.threads[id].map(row=>row.date?'\n'+row.date+'\n':row.who+'　'+row.text+'\n').join('').trim()
-    for(const child of nav.children)child.classList.toggle('selected',child.textContent===data.people[id])
+  list.tabIndex=0
+  const pager=add(p,'div',null,'pager')
+  const prev=button(pager,'上一頁',()=>choose(contact,page-1))
+  const number=add(pager,'span')
+  number.setAttribute('aria-live','polite')
+  const next=button(pager,'下一頁',()=>choose(contact,page+1))
+  const lines=8
+  let contact,page
+  function choose(id,index=0){
+    contact=id;page=index
+    const rows=data.threads[id],start=page*lines,total=Math.ceil(rows.length/lines)
+    list.replaceChildren()
+    // Repeat the date when a conversation continues onto the next page.
+    if(!rows[start].date){
+      const stamp=rows.slice(0,start).reverse().find(r=>r.date)
+      if(stamp)add(list,'div',stamp.date,'chat-date')
+    }
+    for(const row of rows.slice(start,start+lines)){
+      if(row.date)add(list,'div',row.date,'chat-date')
+      else{
+        const line=add(list,'div',null,'message')
+        add(line,'b',row.who,row.who==='明日'?'mine':'')
+        add(line,'span',row.text)
+      }
+    }
+    list.scrollTop=0
+    prev.disabled=page===0;next.disabled=page===total-1
+    number.textContent=(page+1)+' / '+total
+    for(const [i,child] of Array.from(nav.children).entries()){
+      const active=data.order[i]===id
+      child.classList.toggle('selected',active)
+      child.setAttribute('aria-pressed',String(active))
+    }
   }
   for(const id of data.order)button(nav,data.people[id],()=>choose(id))
   choose(data.order[0]);mark('mingri_laptop')
@@ -657,7 +697,7 @@ function use(key){
       if(!F.heard_spring){mark('heard_spring');play('listen_sob',.38)}
       const p=panel('公用資料夾')
       add(p,'h3','玄關監視器　／　原始檔索引')
-      add(p,'p','CAM 01　　玄關\n11 / 02　13:40　讀取失敗\n11 / 19　19:12　僅存三張快取\n11 / 23　21:17　最後索引\n\n原始影片讀取失敗\n快取位置　樓梯口螢幕')
+      add(p,'p','CAM 01　　玄關\n11 / 19　19:12　僅存三張快取\n11 / 20　08:12　讀取失敗\n11 / 23　21:17　最後索引\n\n原始影片讀取失敗\n快取位置　樓梯口螢幕')
       button(p,'工作申請表',()=>read('sister_desk'),'trip');break
     }
     case 'history':read('service_history');break

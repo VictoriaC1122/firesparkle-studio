@@ -533,6 +533,52 @@ export function sight(foot,front,right,up,A,B,world,flags,previous){
   return {room,seesBed,canInspect:target!==null,target,entered}
 }
 
+// Both the room texture and the readable desktop use these decorative icons.
+export const shortcuts=[['MSN','Messenger'],['Yahoo!奇摩','即時通'],['無名小站'],['KKMan'],['Internet','Explorer'],['Windows','Media Player']]
+export function drawShortcut(ctx,i){
+  ctx.save()
+  function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+  function oval(x,y,w,h,c){
+    ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()
+  }
+  function type(s,x,y,size,c){
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=c
+    ctx.font='bold '+size+'px Arial,sans-serif';ctx.fillText(s,x,y)
+  }
+  const navy='#153d74',blue='#238be4',gold='#ffcb36'
+  if(i===0){
+    for(const [x,y,c] of [[38,12,blue],[19,17,'#69be38']]){
+      oval(x,y+21,15,14,navy);oval(x,y+20,14,13,c)
+      oval(x,y,11,11,navy);oval(x,y,10,10,c);oval(x-3,y-4,4,3,'#efffff')
+    }
+  }else if(i===1){
+    type('Y!',21,20,35,'#632398')
+    oval(37,35,16,16,'#a56525');oval(37,34,15,15,gold)
+    for(const x of [32,42])oval(x,31,2,3,navy)
+    ctx.beginPath();ctx.arc(37,34,9,.35,Math.PI-.35);ctx.strokeStyle=navy;ctx.lineWidth=2;ctx.stroke()
+  }else if(i===2){
+    ctx.save();ctx.translate(27,27);ctx.rotate(-.13)
+    box(-22,-23,46,49,'#395878');box(-23,-24,46,48,'#fffef2')
+    box(-19,-20,38,33,blue);oval(9,-11,6,6,gold)
+    box(-19,1,38,12,'#67a444');oval(-5,2,14,7,'#67a444')
+    ctx.restore()
+  }else if(i===3){
+    box(2,5,52,43,'#c9d4db');box(5,8,46,6,navy);box(5,15,46,30,'#111920')
+    type('KK',28,31,23,'#71f469')
+  }else if(i===4){
+    type('e',28,23,74,'#0667bf')
+    ctx.beginPath();ctx.ellipse(28,28,30,11,-.68,.3,Math.PI*1.93)
+    ctx.strokeStyle=gold;ctx.lineWidth=4;ctx.stroke()
+  }else{
+    oval(28,27,26,26,navy);oval(28,27,23,23,blue)
+    ctx.beginPath();ctx.moveTo(21,12);ctx.lineTo(43,27);ctx.lineTo(21,42);ctx.closePath()
+    ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ff9512';ctx.fill()
+  }
+  box(0,39,17,17,'#607490');box(1,40,15,15,'white')
+  ctx.beginPath();ctx.moveTo(4,53);ctx.lineTo(13,43);ctx.lineTo(6,43);ctx.moveTo(13,43);ctx.lineTo(13,50)
+  ctx.strokeStyle=navy;ctx.lineWidth=2;ctx.stroke();ctx.restore()
+}
+
 // One small atlas for the study CRT and both laptops. The messages and
 // headlines come from the same source as the readable investigation panel.
 function terminals(canvas,world){
@@ -584,9 +630,20 @@ function terminals(canvas,world){
   }
   text('2 個項目',59,674,29)
   ctx.translate(0,820)
-  frame('訊息記錄　 -　 明日','聯絡人　　 動作　　 工具　　 說明　　　　　　　目前狀態　　離線')
+  const sky=ctx.createLinearGradient(0,0,0,820)
+  sky.addColorStop(0,'#275c96');sky.addColorStop(.65,'#76b8d1');sky.addColorStop(.66,'#679763');sky.addColorStop(1,'#215852')
+  box(0,0,160,820,sky)
+  shortcuts.forEach((labels,i)=>{
+    ctx.save()
+    ctx.translate(52,20+120*i);drawShortcut(ctx,i)
+    ctx.textAlign='center';ctx.shadowColor='#102731';ctx.shadowBlur=3;ctx.shadowOffsetY=1
+    labels.forEach((s,j)=>text(s,28,74+j*24,23,true,'white',154))
+    ctx.restore()
+  })
+  ctx.translate(160,0);ctx.scale(1040/1200,1)
+  frame('MSN Messenger　-　明日的訊息記錄（本機節錄）','聯絡人　　 動作　　 工具　　 說明　　　　　　　目前狀態　　離線')
   box(20,148,252,596,'#e2e7e2')
-  text('聯絡人  (5)',53,193,29,true)
+  text('聯絡人  ('+world.order.length+')',53,193,29,true)
   world.order.forEach((id,i)=>{
     const y=235+i*90
     if(i===0)box(35,y,225,79,'#235870')
@@ -594,6 +651,7 @@ function terminals(canvas,world){
     text(world.people[id],88,y+39,34,i===0,i?'#152937':'#f0f1e9')
   })
   text('與 '+world.people[world.order[0]]+' 的對話',308,190,33,true)
+  text('1 / '+Math.ceil(world.threads[world.order[0]].length/8),1042,190,26)
   box(300,224,848,2,'#57737a')
   world.threads[world.order[0]].slice(0,8).forEach((row,i)=>{
     const y=238+61*i
