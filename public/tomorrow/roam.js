@@ -6,6 +6,7 @@ layout(location=1) in vec3 n;
 layout(location=2) in vec4 rgba;
 uniform vec3 eye,axis,up,front;
 uniform vec2 view;
+uniform vec3 frustum;
 uniform float looped;
 uniform bvec4 encounter;
 uniform bool tapClosed;
@@ -134,16 +135,25 @@ void main(){
     }
   }
   v=p-eye; albedo=rgba.xyz/255.;
+  if(kind==1){
+    int bits=int(rgba.z);
+    albedo=vec3((rgba.xy+256.*vec2((bits>>2)&7,bits>>5)-1024.)/256.,float(bits&3));
+  }
   if(kind==8)albedo.z=underfold;
   float z=dot(v,front);
-  gl_Position=vec4(dot(v,axis)/view.x,dot(v,up)/view.y,1.005*z-.071,z);
+  vec2 xy=vec2(dot(v,axis),dot(v,up))-frustum.xy*z;
+  float near=frustum.z;
+  gl_Position=vec4(xy/view,near>0.?z+2.*near*(z-14.2)/(14.2-near):1.005*z-.071,z);
 }`
 const fs=`#version 300 es
 precision highp float;
 in vec3 v, normal, albedo;
 flat in int kind;
 out vec4 pixel;
-uniform sampler2D bare, linen, seal, shade, family, wedding, pool;
+uniform sampler2D bare, linen, seal, shade, prints, reflection;
+uniform highp sampler2DShadow shadowMap;
+uniform int mirrorID;
+uniform bool shadows;
 uniform highp sampler2DArray finishes;
 uniform highp sampler3D solids;
 uniform vec3 phase;
@@ -263,6 +273,7 @@ void main(){
   vec3 a=abs(N);
   vec2 uv=a.y>a.x && a.y>a.z?p.xz:(a.x>a.z?p.zy:p.xy);
   vec3 base=albedo;
+  vec3 emission=vec3(0.);
   float coverage=1.;
   // Keep horizontal faces on their own floor. mod(y,3) was unstable at
   // y=0 and y=3 and made the contact shadows sparkle as the camera moved.
@@ -284,8 +295,10 @@ void main(){
     pixel=vec4(rgb+vec3(.017,.035,.042),1.);
     return;
   }
+  if(kind>=10&&kind<=12){
+    base=texture(prints,vec2(albedo.x,(clamp(albedo.y,.003,.997)+float(kind-10))/3.)).rgb;
+  }
   if(kind==10){
-    base=texture(family,albedo.xy).rgb;
     float f=smoothstep(.22,.68,phase.z);
     vec2 hit=vec2(.226,.759),t=albedo.xy;
     float crack=max(fissure(t,hit,vec2(.012,.637),f),fissure(t,hit,vec2(.331,1.),f));
@@ -293,15 +306,21 @@ void main(){
     crack=max(crack,fissure(t,vec2(.403,.581),vec2(.687,.493),f)*smoothstep(.64,.91,f));
     crack=max(crack,fissure(t,hit,vec2(.019,.806),f));
     base=mix(base,vec3(.84,.82,.76),crack*.59*f);
-  }else if(kind==11){
-    base=texture(wedding,albedo.xy).rgb;
-  }else if(kind==12){
-    base=texture(pool,albedo.xy).rgb;
+  }else if(kind==11||kind==12){
+    gloss=.19;
   }else if(kind==13){
     // No footage on the screen before the player recovers the cache.
     vec2 screen=vec2(.15,.083)+albedo.xy*vec2(.70,.743);
-    vec3 feed=restored?texture(cacheFrame,screen).rgb:texture(noiseFrame,screen).rgb;
-    pixel=vec4(feed*.75+vec3(.012,.067,.069),1.);
+    vec3 feed=texture(cacheFrame,screen).rgb;
+    if(!restored){
+      // Show the broken analogue signal, reserving the error dialog for inspection.
+      vec2 uv=vec2(screen.x,.08+.19*fract(screen.y*3.));
+      float snow=texture(noiseFrame,uv).g+texture(bare,screen*1.8).r*.37;
+      float line=.017*cos(screen.y*173.)+.018*sin(screen.y*45.);
+      float speck=fract(52.982*fract(dot(floor(screen*vec2(212.,112.)),vec2(.06711056,.00583715))))-.5;
+      feed=vec3(.82,.87,.84)*(.143+snow*.39+line+.144*speck);
+    }
+    pixel=vec4(feed*.75+vec3(.012,.031,.035),1.);
     return;
   }else if(kind==14){
     // The inspection still includes the table around the folded newspaper.
@@ -322,16 +341,17 @@ void main(){
     if(all(greaterThan(mark,vec2(0))) && all(lessThan(mark,vec2(1))))
       base=mix(base,vec3(.96,.78,.50),texture(seal,mark).r);
   }else if(kind==1){
-    int board=int(albedo.z*255.+.5),species=board%4;
+    int species=int(albedo.z+.5);
     vec3 tint=species==0?vec3(.51,.327,.226):species==1?vec3(.34,.202,.137):
       species==2?vec3(.676,.509,.368):vec3(.287,.154,.114);
-    float rate=species==0?.91:species==1?.8:species==2?1.33:1.04;
-    vec2 q=(top||board>=4?at.yx:at)*rate*vec2(1.19,.64)+albedo.xy;
+    vec2 q=albedo.xy;
     float veneer=finishAt(1.,motif(q,vec2(0.))).r;
     float wood=finishAt(6.,q).r;
     base=tint*clamp(.98+2.7*(wood-.26)+1.56*(veneer-.46),.37,1.64);
-    gloss=.21+.25*veneer;
-    N=relief(N,p,q,(finishAt(7.,q).rg-.493)*2.15);
+    float edge=smoothstep(.022,.17,1.-max(a.x,max(a.y,a.z)));
+    base*=vec3(1.025,1.,.98)*(.96+.24*edge);
+    gloss=.17+.25*veneer+.15*edge;
+    N=relief(N,p,q,(finishAt(7.,q).rg-.493)*1.63);
   }else if(kind==2||kind==231){
     bool stairs=kind==231;
     vec2 q=at*(stairs?.208:.26);
@@ -401,15 +421,71 @@ void main(){
       gloss=.97;
     }
     N=relief(N,p,q,(finishAt(3.,q).rg-.5)*(steel?.47:.22));
+  }else if(kind==245||kind==247||kind==248){
+    float layer=kind==245?12.:kind==247?13.:14.;
+    base=finishAt(layer,albedo.xy);
+    base*=kind==245?.93:clamp(albedo.z*1.594,.60,1.12);
+    gloss=kind==245?.19:.13;
+  }else if(kind==246){
+    // Scuffed enamel around the two cold-storage door handles.
+    bool freezer=p.y>1.376;
+    vec2 q=vec2(p.z+3.051,p.y-(freezer?1.699:.693));
+    vec2 edge=vec2(.5405,freezer?.3115:.661)-abs(q);
+    float lip=stitch(min(edge.x,edge.y)-.012,.0016);
+    float touch=length((q-vec2(.382,freezer?-.147:.464))*vec2(7.4,3.6));
+    float scuff=texture(bare,q*vec2(2.8,.67)).r;
+    base=vec3(.70,.735,.632)*(.91+.13*scuff+.05*grit);
+    base*=1.-.33*lip-.28*(1.-smoothstep(.18,.51,touch));
+    gloss=.27+.14*lip+.08*(1.-smoothstep(.4,1.05,touch));
+  }else if(kind==249){
+    vec2 weave=vec2(p.x+p.z,-p.y);
+    base*=.55+.83*texture(linen,weave*2.6).r;
+    base*=.74+.5*texture(calico,weave*1.31).g;
+    gloss=.075;
+  }else if(kind==243){
+    // The wet six-petal pressed panes in the apartment and laundry.
+    vec2 cell=fract(at*17.)-.5;
+    float petal=cos(6.*atan(cell.y,cell.x+.00001));
+    float detail=1.-smoothstep(.009,.038,fwidth(at.x)+fwidth(at.y));
+    float lace=detail*(.15*cos(34.*length(cell)+1.7*petal)+.15*petal);
+    float ripple=texture(bare,at*vec2(2.4,.51)).r;
+    float rain=texture(bare,at*vec2(5.4,2.)).r;
+    float middle=1.-smoothstep(.05,.81,length(albedo.xy-.5));
+    float veil=(.67+.68*middle)*(.9+lace+.56*(ripple-.5)+.28*(rain-.5));
+    vec2 blocks=at*vec2(3.1,4.26)+.22*vec2(rain,ripple)+.026*petal;
+    vec2 pane=abs(fract(blocks)-.5);
+    float distant=textureLod(bare,floor(blocks)*vec2(.417,.611),3.).r;
+    float glow=(1.-smoothstep(.07,.426,max(pane.x,pane.y)))*smoothstep(.59,.72,distant);
+    bool laundryDoor=abs(p.z+6.019)<.02;
+    vec3 tint=laundryDoor?vec3(.59,.62,.60):vec3(.19,.229,.266);
+    base=tint*veil*.63;
+    emission=(tint*veil+vec3(.15,.08,.045)*glow)*sqrt(albedo.z);
+    if(upper>.5&&p.z>7.2){
+      vec2 lobe=(p.xy-vec2(-3.76,4.53))*vec2(4.1,2.6);
+      emission+=vec3(.94,1.08,1.21)*exp(-dot(lobe,lobe))*(.6+rain);
+    }
+    gloss=.39;
+    N=relief(N,p,at,detail*vec2(.064*cell.x+.17*(rain-.5),.07*cell.y+.18*(ripple-.5)));
+  }else if(kind==244){
+    vec2 edge=min(albedo.xy,1.-albedo.xy);
+    float streak=texture(bare,albedo.xy*vec2(4.4,1.6)).r;
+    float scale=texture(bare,albedo.xy*12.).r;
+    float tarnish=(1.-smoothstep(.006,.112,min(edge.x,edge.y)+.08*(scale-.5)+.122*(streak-.48)))
+                 *(.23+.77*smoothstep(.43,.68,streak));
+    base=mix(vec3(.018,.026,.021),vec3(.215,.131,.064),tarnish);
+    if(mirrorID==int(albedo.z*255.+.5))
+      emission=texture(reflection,vec2(albedo.x,1.-albedo.y)+.001*(scale-.5)).rgb*vec3(.48,.567,.558)*(1.-tarnish);
+    gloss=.054;
   }else if(kind==235){
     vec3 pane=vec3(.19,.29,.32)*(.58+.48*stain+.17*grit);
-    base=mix(pane,vec3(.34,.43,.47),.22*(1.-abs(dot(N,d))));
-    gloss=.92;
+    float rim=1.-abs(dot(N,d));
+    base=mix(pane*.41,vec3(.34,.43,.47),.37*rim*rim);
+    gloss=.41+.45*rim;
   }else if(kind==7||kind==233||kind==236){
     vec2 q=at*(kind==7?.39:kind==233?.442:.50);
     float chalk=finishAt(0.,motif(at*1.29,vec2(0.,.5))).r;
     float chip=finishAt(10.,at*.54).r;
-    float broken=.52*smoothstep(.48,.59,1.-chip+.08*(1.-stain));
+    float broken=.35*smoothstep(.48,.59,1.-chip+.08*(1.-stain));
     base*=finishAt(2.,q)*1.48*clamp(.93+.42*(grit-.50)+1.64*(chalk-.842),.39,1.29);
     base*=mix(vec3(1.),vec3(.69,.61,.52),broken);
     if(kind==233&&!top){
@@ -431,8 +507,8 @@ void main(){
   }else if(kind==238){
     vec2 t=albedo.xy;
     float f=texture(bare,t*1.6).r,k=texture(bare,t*7.2).r;
-    float spot=1.-smoothstep(.05,.235,length((t-vec2(.35,.713))*vec2(.69,.99))+(f-.77)*.36+(k-.77)*.17);
-    base=mix(vec3(.553,.47,.437),vec3(.339,.127,.087),spot);
+    float spot=1.-smoothstep(.086,.203,length((t-vec2(.35,.713))*vec2(.69,.99))+(f-.75)*.59+(k-.76)*.46);
+    base=mix(vec3(.553,.47,.437),vec3(.32,.099,.065),spot);
     base*=(.68+.4*f)*(.51+.87*texture(linen,t*vec2(.54,.7)).r);
   }else if(kind==8||kind==228||kind==229||kind==230){
     base=bedding(albedo.xy);
@@ -464,11 +540,16 @@ void main(){
     if(p.z>3.35){
       float east=1.+.45*phase.y+.36*story.w;
       float moonlight=source(moon,N,3.46);
-      light+=vec3(.50,.86,1.23)*moonlight
+      light+=vec3(.49,.94,1.34)*moonlight
             +vec3(.57,.70,.89)*east*source(window,N,3.49)
             +vec3(.13,.134,.122)*source(vec3(.012,2.536,4.847)-p,N,3.12)
             +vec3(.26,.178,.109)*(1.-phase.y)*source(vec3(-1.68,2.32,4.269)-p,N,3.55);
-      shine=vec3(.35,.53,.74)*(sheen(moon,ray)+east*sheen(window,ray));
+      shine=vec3(.35,.55,.78)*(sheen(moon,ray)+east*sheen(window,ray));
+      // A broad reflection survives the fine relief of the polished floor.
+      if(kind==2&&height<.06)shine+=vec3(.19,.31,.42)*sheen(moon,reflect(d,vec3(0.,1.,0.)));
+      // Cool daylight catches the dining-room china and the left window jamb.
+      float china=(1.-smoothstep(-4.25,-3.54,p.x))*smoothstep(4.75,5.55,p.z);
+      light+=vec3(.108,.174,.25)*china*(.21+.79*max(N.z,0.));
       // Pale porcelain faces the dining window. Its glaze stays visible
       // even after the warm hall fill is cut.
       if(kind==6)light+=vec3(.61,.88,1.08)*moonlight;
@@ -485,11 +566,16 @@ void main(){
     }
     if(p.z<5.37){
       vec3 rim=vec3(-4.368,1.743,1.066)-p;
-      light+=vec3(.16,.34,.39)*source(vec3(2.18,1.23,3.14)-p,N,2.23)
-            +vec3(.18,.136,.087)*fill*source(vec3(1.477,2.219,2.639)-p,N,2.72)
+      vec3 stove=vec3(-2.95,1.62,-5.59)-p;
+      // Keep the monitor spill close to its bezel. The calendar and wall
+      // catch the warmer stair light rather than the monitor's blue cast.
+      light+=vec3(.105,.176,.204)*source(vec3(2.18,1.23,3.14)-p,N,1.54)
+            +vec3(.064,.187,.233)*source(vec3(1.429,1.93,3.05)-p,N,1.44)
+            +vec3(.352,.219,.093)*fill*source(vec3(1.477,2.219,2.639)-p,N,2.72)
             +vec3(.235,.326,.437)*fill*source(rim,N,2.625)
             +vec3(.32,.44,.52)*fill*source(vec3(4.44,1.88,-1.59)-p,N,2.79)
-            +vec3(.21,.32,.30)*source(vec3(-2.95,1.62,-5.59)-p,N,2.81);
+            +vec3(.242,.394,.32)*source(stove,N,3.14)
+            +vec3(.023,.061,.044)*(1.-smoothstep(3.2,13.5,dot(stove,stove)));
       shine+=vec3(.13,.19,.245)*sheen(rim,ray);
     }
   }else{
@@ -497,19 +583,23 @@ void main(){
     rim-=p;
     vec3 sky=vec3(1.60,5.13,-7.352)-p;
     vec3 monitor=vec3(-2.827,4.21,-5.574)-p;
-    light+=vec3(.58,.70,.83)*fill*source(rim,N,2.81)
+    float crt=(1.-smoothstep(.15,kind==7?7.84:6.25,dot(monitor,monitor)))*(1.-smoothstep(-3.98,-3.51,p.z));
+    // The screen casts a broad, soft wash on the plaster behind the desk.
+    light+=vec3(.56,.79,1.03)*fill*source(rim,N,2.81)
           +vec3(.48,.56,.63)*source(sky,N,5.8)
           +vec3(.265,.46,.59)*source(monitor,N,2.22)
-          +vec3(.084,.223,.324)*(1.-smoothstep(.15,4.8,dot(monitor,monitor)))
-          +vec3(.105,.148,.16)*fill*source(vec3(-.013,5.54,-2.49)-p,N,3.1)
+          +(kind==7?vec3(.262,.54,.71):vec3(.093,.253,.364))*crt
+          +vec3(.215,.202,.158)*fill*source(vec3(-.013,5.54,-2.49)-p,N,3.1)
           +vec3(.17,.24,.33)*source(vec3(-.171,4.39,3.19)-p,N,2.7);
     shine=vec3(.37,.55,.74)*(fill*sheen(rim,ray)+sheen(sky,ray));
-    // A narrow highlight on the west glass and a softer one on the tiles.
-    // Keep this confined to actual panes, not the mirrors or curtains.
-    if(kind==235&&p.x< -4.62){
-      float glass=1./(1.+35.*dot(rim.yz,rim.yz));
-      shine+=vec3(.63,.78,.91)*glass*fill;
+    if(kind==2&&height<.06){
+      vec3 floorRay=reflect(d,vec3(0.,1.,0.));
+      shine+=vec3(.253,.386,.53)*fill*sheen(rim,floorRay);
+      vec3 pane=vec3(-3.76,4.58,7.13)-p;
+      shine+=vec3(.93,1.34,1.69)*sheen(pane,floorRay)*(.5+.8*grit);
     }
+    light+=vec3(.71,.528,.273)*source(vec3(-3.733,4.934,3.052)-p,N,2.762);
+    light+=vec3(.23,.207,.122)*source(vec3(.213,4.95,2.56)-p,N,2.77);
   }
   if(phase.y>.5 && story.w<.5 && upper<.5){
     // The telephone picks up a warm glint only until it is answered.
@@ -519,6 +609,16 @@ void main(){
   if(story.x>.5){
     vec3 q=vec3(dot(v,axis),dot(v,up),dot(v,front))-vec3(.092,-.086,.052);
     float torch=reflector(q)*(1.-.26*phase.y)/(1.+.054*dot(q,q));
+    if(upper>.5&&p.z< -4.&&p.x< -1.2)torch*=.833;
+    if(shadows&&q.z>.041){
+      vec2 st=q.xy/q.z;
+      float border=max(abs(st.x),abs(st.y));
+      if(border<1.){
+        float bias=.000038+(.00012+.00057*(1.-facing))/q.z;
+        float lit=texture(shadowMap,vec3(.5+.5*st,1.0025-.0355/q.z-bias));
+        torch*=1.-.86*(1.-lit)*(1.-smoothstep(.78,1.,border));
+      }
+    }
     // Diffuse textiles absorb the hot centre; the window rim remains cool.
     if(kind==8||kind==228||kind==229||kind==230)torch*=.78;
     vec3 incident=normalize(.092*axis-.086*up+.052*front-v);
@@ -530,6 +630,19 @@ void main(){
   if(kind==4){
     float pendant=1.-smoothstep(.3,.44,length(p-vec3(-2.562,2.13,5.631)));
     light+=vec3(.38,.44,.49)*(1.-pendant);
+  }
+  // The old paint and calendar pick up warm reflected light on the landing.
+  if(kind==233){
+    float lit=smoothstep(.18,.66,light.g);
+    light*=upper<.5?mix(vec3(.951,.934,.856),vec3(1.29,1.13,.955),lit)
+                  :mix(vec3(1.056,1.,.91),vec3(1.23,1.155,.947),lit);
+  }
+  if(kind==15)light*=vec3(1.47,1.49,1.34);
+  // Cotton on the laundry rail absorbs the blue sky and has no hard glint.
+  if((kind==0||kind==249)&&upper>.5&&height>1.4&&p.z< -6.62&&p.z> -7.34&&p.x>.8&&p.x<2.29){
+    light*=vec3(.943,.845,.735);
+    if(p.x<1.5)light*=.873;
+    shine*=.17;
   }
   light*=1.-.18*story.w;
   vec2 plan=(p.xz+vec2(5.,8.))/vec2(10.,16.);
@@ -559,6 +672,14 @@ void main(){
   ao*=occlusion;
   vec3 c=(base*light+gloss*shine)*ao*.93;
   c*=.87+.25*grit;
+  c+=emission*(1.-phase.z*.46);
+  if(kind==1)c*=vec3(.93,.898,.844);
+  if(kind==2&&height<.06)c*=vec3(.902,.94,.97);
+  if(kind==246)c*=.89;
+  if(upper>.5&&p.z>3.47&&p.x< -1.2){
+    float left=smoothstep(3.94,6.72,p.z);
+    c*=mix(vec3(1.),vec3(.632,.676,.748),left);
+  }
   if(phase.z>0.){
     // Smoke gathers at the ceiling joint and stains the plaster in streaks.
     float runs=texture(bare,uv*vec2(1.78,.32)).r;
@@ -585,6 +706,8 @@ void main(){
   // Roll off highlights as one colour, keeping white paper and brass distinct.
   float peak=max(c.r,max(c.g,c.b));
   c/=1.+max(peak-.62,0.)*.84;
+  // Deepen low values gradually without crushing the unlit entrance.
+  c*=1.-(.036+.095*story.x)*(1.-smoothstep(.046,.254,peak))*(1.-.85*phase.y);
   c=mix(c,vec3(dot(c,vec3(.213,.715,.072))),.148);
   c=mix(vec3(.033,.046,.054),c,exp(-(.008+.022*phase.z)*dist));
   // The same static film grain and optical falloff as house_stock.gdshaderinc.
@@ -592,7 +715,7 @@ void main(){
   screen.x*=1.096;
   float edge=smoothstep(.041,.581,dot(screen,screen));
   float tooth=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))-.5;
-  c=mix(c,vec3(.015,.023,.027),edge*(.398+.025*phase.x));
+  c=mix(c,vec3(.01,.017,.021),edge*(.58+.016*phase.x));
   pixel=vec4(c+.009*tooth,coverage);
 }`
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi))
@@ -654,7 +777,7 @@ const targets={
   living:['photo','push','diary'],
   kitchen:['fridge','service_receipt'],
   bathroom:['cloth','tap'],
-  landing:['monitor','month'],
+  landing:['monitor','month','today'],
   passage:['spring'],
   spring:['sister_computer','sister_desk'],
   laundry:['mother_coat','warning','appliance_plate'],
@@ -734,8 +857,8 @@ export function sight(foot,front,right,up,A,B,world,flags,previous){
         case 'feet':
           if(flags.diary&&!flags.solved)aim(id,[clamp(x,-3.53,-1.6),.27,clamp(z,5.11,6.25)],owner,1.13,.34)
           break
-        case 'monitor':case 'month':
-          if(z<p.monitor[2])aim(id,p[id],owner,1.45,.4)
+        case 'monitor':case 'month':case 'today':
+          if(p[id]&&z<p.monitor[2])aim(id,p[id],owner,1.45,.4)
           break
         case 'spring':if(!flags.spring_key)aim(id,[-1.18,1.18,1.637],owner,1.35,.46);break
         case 'parents_bed':
@@ -904,17 +1027,21 @@ async function loadScene(g,url,world){
   const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const [size,count]=new Uint32Array(data,0,2)
   if(data.byteLength!==8+size*28+count*4)throw Error('house format')
-  const program=g.createProgram()
-  for(const [type,src] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){
+  const program=g.createProgram(),depthProgram=g.createProgram()
+  for(const [type,src,target] of [[g.VERTEX_SHADER,vs,program],[g.FRAGMENT_SHADER,fs,program],
+    [g.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;void main(){}',depthProgram]]){
     const shader=g.createShader(type)
     g.shaderSource(shader,src)
     g.compileShader(shader)
     if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
-    g.attachShader(program,shader)
+    g.attachShader(target,shader)
+    if(type===g.VERTEX_SHADER)g.attachShader(depthProgram,shader)
     g.deleteShader(shader)
   }
-  g.linkProgram(program)
-  if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program))
+  for(const pass of [program,depthProgram]){
+    g.linkProgram(pass)
+    if(!g.getProgramParameter(pass,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pass))
+  }
   g.useProgram(program)
   g.enable(g.DEPTH_TEST)
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
@@ -929,29 +1056,43 @@ async function loadScene(g,url,world){
   const paints=new Uint8Array(data,8+24*size,4*size)
   const batches=[],owner=new Uint16Array(count/3)
   for(let i=0;i<count;i+=3){
-    const j=indices[i]*3,x=pos[j],y=pos[j+1],z=pos[j+2]
+    const j=indices[i]*3,k=indices[i+1]*3,l=indices[i+2]*3
+    const x0=Math.min(pos[j],pos[k],pos[l]),x1=Math.max(pos[j],pos[k],pos[l])
+    const y0=Math.min(pos[j+1],pos[k+1],pos[l+1]),y1=Math.max(pos[j+1],pos[k+1],pos[l+1])
+    const z0=Math.min(pos[j+2],pos[k+2],pos[l+2]),z1=Math.max(pos[j+2],pos[k+2],pos[l+2])
     const type=paints[4*indices[i]+3]
-    const group=type>=239&&type<=241?'labels':Math.floor(x/2.5)+10*Math.floor(z/2.5)+(y>=2.94?100:0)
+    // A long wall or slab must not enlarge the bounds of every nearby prop.
+    // Use 2 m cells by the triangle bounds' midpoint; floors are 3 m apart.
+    const floor=(y0+y1)*.5>=2.94?256:0
+    // Keep adjoining wall faces together so turning in a doorway cannot
+    // reverse the paint order of coplanar plaster and hall trim.
+    const structure=type===7||type===233||x1-x0>.9||z1-z0>.9
+    let group=floor+(structure?128:Math.floor((x0+x1)/4)+16*Math.floor((z0+z1)/4))
+    if(type>=239&&type<=241)group='labels'
+    else if(type>=208&&type<224)group='door'
+    else if(type===8)group='quilt'
+    else if(type>=16&&type<32)group='chest'
+    else if(type>=64&&type<192)group='shoes'
     let b=groups.get(group)
     if(!b){
-      b={low:[99,99,99],high:[-99,-99,-99],id:batches.length,n:0}
+      b={low:[99,99,99],high:[-99,-99,-99],id:batches.length,n:0,group}
       groups.set(group,b);batches.push(b)
     }
     owner[i/3]=b.id
     b.n+=3
-    for(let h=0;h<3;h++){
-      const index=indices[i+h]
-      for(let k=0;k<3;k++){
-        const num=pos[3*index+k]
-        if(num<b.low[k])b.low[k]=num
-        if(num>b.high[k])b.high[k]=num
-      }
-    }
+    const lo=b.low,hi=b.high
+    lo[0]=Math.min(lo[0],x0);hi[0]=Math.max(hi[0],x1)
+    lo[1]=Math.min(lo[1],y0);hi[1]=Math.max(hi[1],y1)
+    lo[2]=Math.min(lo[2],z0);hi[2]=Math.max(hi[2],z1)
   }
+  // Inflation in metres covers all poses, including the closed door and the raised quilt.
+  const motion={door:1.9,quilt:1.2,chest:.81,shoes:.55}
   let offset=0
   for(const b of batches){
     b.center=b.low.map((v,k)=>(v+b.high[k])/2)
-    b.r=hypot(...b.high.map((v,k)=>v-b.center[k]))+.49
+    const pad=motion[b.group]||.01
+    b.half=b.high.map((v,k)=>v-b.center[k]+pad)
+    b.r=hypot(...b.half)
     b.offset=offset*4
     b.next=offset
     offset+=b.n
@@ -969,9 +1110,10 @@ async function loadScene(g,url,world){
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
   g.bufferData(g.ELEMENT_ARRAY_BUFFER,sorted,g.STATIC_DRAW)
   const uniform=name=>g.getUniformLocation(program,name)
-  const locs=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed'].map(uniform)
+  const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum']
+  const mainLocs=names.map(uniform),depthLocs=names.map(name=>g.getUniformLocation(depthProgram,name))
   const textures=[url('props/tex-plaster.jpg'),,,url('props/tex-cloth.jpg')]
-  const samplers=['bare',null,null,'linen',null,null,'family','wedding','pool','noiseFrame','cacheFrame','clipping',null,null,'textiles','calico']
+  const samplers=['bare',null,null,'linen',null,null,'prints',null,null,'noiseFrame','cacheFrame','clipping',null,null,'textiles','calico']
   // Use trilinear filtering instead of WebGL's nearest-texel mip default.
   // One extra sample along oblique floors, prints and fabrics is enough.
   const aniso=g.getExtension('EXT_texture_filter_anisotropic')
@@ -982,25 +1124,35 @@ async function loadScene(g,url,world){
     if(taps>1&&(unit===1||unit===2||unit===3||unit>=6&&unit<=8||unit>=11))
       g.texParameterf(g.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,taps)
   }
-  // The first three prints use the photo units. Keep the textile atlas and
-  // calico in slots 14/15, within the WebGL 2 minimum fragment texture count.
-  for(const [i,jpeg] of prints.entries())textures[[6,7,8,14,15][i]]='data:image/jpeg;base64,'+jpeg
+  // One photo sheet leaves two of WebGL 2's 16 units for mirrors and shadows.
+  const photos=document.createElement('canvas')
+  photos.width=640;photos.height=3*640
+  const sheet=photos.getContext('2d')
+  const printed=prints.map(async(jpeg,i)=>{
+    const src='data:image/jpeg;base64,'+jpeg
+    if(i>=3){textures[11+i]=src;return}
+    const img=new Image()
+    img.src=src
+    await img.decode()
+    sheet.drawImage(img,0,i*640,640,640)
+  })
   for(const [i,name] of ['fault','cam0','newspaper'].entries())textures[9+i]=url('props/'+name+'.jpg')
   // The web and native versions share the apartment scans. A single array
   // leaves room for the CCTV, prints and bedding on 16-sampler mobile GPUs.
   const array=g.TEXTURE_2D_ARRAY
   g.activeTexture(g.TEXTURE2)
   g.bindTexture(array,g.createTexture())
-  g.texStorage3D(array,11,g.RGBA8,1024,1024,12)
+  const layerCount=12+(world.sheets?.length||0)
+  g.texStorage3D(array,11,g.RGBA8,1024,1024,layerCount)
   g.uniform1i(uniform('finishes'),2)
-  const layers=Array.from({length:12},async(_,i)=>{
+  const layers=Array.from({length:layerCount},async(_,i)=>{
     const img=new Image()
-    img.src=url('props/finish-'+String(i).padStart(2,'0')+'.jpg')
+    img.src=i<12?url('props/finish-'+String(i).padStart(2,'0')+'.jpg'):'data:image/jpeg;base64,'+world.sheets[i-12]
     await img.decode()
     g.activeTexture(g.TEXTURE2)
     g.texSubImage3D(array,0,0,0,i,1024,1024,1,g.RGBA,g.UNSIGNED_BYTE,img)
   })
-  await Promise.all([...layers,...textures.map(async (src,i)=>{
+  await Promise.all([...layers,...printed,...textures.map(async (src,i)=>{
     const img=new Image()
     img.src=src
     await img.decode()
@@ -1014,6 +1166,13 @@ async function loadScene(g,url,world){
     }
     g.uniform1i(uniform(samplers[i]),i)
   })])
+  g.activeTexture(g.TEXTURE6)
+  g.bindTexture(g.TEXTURE_2D,g.createTexture())
+  g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,photos)
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+  mipmaps(6)
+  g.uniform1i(uniform('prints'),6)
   g.activeTexture(g.TEXTURE2)
   g.generateMipmap(array)
   g.texParameteri(array,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
@@ -1112,13 +1271,44 @@ async function loadScene(g,url,world){
     mipmaps(unit)
     g.uniform1i(uniform(name),unit)
   }
-  return (eye,front,right,up,A,B,lamp,flags,breath,smoke)=>{
-    g.clearColor(.015,.02,.028,1)
-    g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
-    g.viewport(0,0,g.canvas.width,g.canvas.height)
+  const modest=navigator.deviceMemory<=4
+  const shadowSize=modest?384:640,mirrorSize=modest?256:448
+  const mirrorID=uniform('mirrorID'),shadows=uniform('shadows')
+  function offscreen(unit,size,depth){
+    const fb=g.createFramebuffer(),tex=g.createTexture(),t=g.TEXTURE_2D
+    g.bindFramebuffer(g.FRAMEBUFFER,fb)
+    g.activeTexture(g.TEXTURE0+unit)
+    g.bindTexture(t,tex)
+    g.texStorage2D(t,1,depth?g.DEPTH_COMPONENT16:g.RGBA8,size,size)
+    for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(t,axis,g.CLAMP_TO_EDGE)
+    for(const filter of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(t,filter,g.LINEAR)
+    if(depth){
+      g.texParameteri(t,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE)
+      g.texParameteri(t,g.TEXTURE_COMPARE_FUNC,g.LEQUAL)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,t,tex,0)
+      g.drawBuffers([g.NONE]);g.readBuffer(g.NONE)
+    }else{
+      const z=g.createRenderbuffer()
+      g.bindRenderbuffer(g.RENDERBUFFER,z)
+      g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT16,size,size)
+      g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,z)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,t,tex,0)
+      g.bindRenderbuffer(g.RENDERBUFFER,null)
+    }
+    const ok=g.checkFramebufferStatus(g.FRAMEBUFFER)===g.FRAMEBUFFER_COMPLETE
+    g.bindFramebuffer(g.FRAMEBUFFER,null)
+    g.uniform1i(uniform(depth?'shadowMap':'reflection'),unit)
+    return {fb:ok?fb:null,tex}
+  }
+  const shadow=offscreen(7,shadowSize,true),mirror=offscreen(8,mirrorSize,false)
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  function draw(eye,front,right,up,A,B,lamp,flags,breath,smoke,depth=false,sx=0,sy=0,near=0){
+    const locs=depth?depthLocs:mainLocs
+    g.clear(depth?g.DEPTH_BUFFER_BIT:g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
     const axes=[eye,front,right,up]
     axes.forEach((v,i)=>g.uniform3fv(locs[i],v))
     g.uniform2f(locs[4],A,B)
+    g.uniform3f(locs[12],sx,sy,near)
     g.uniform4f(locs[5],lamp?1:0,flags.push?1:0,flags.occupied?breath:0,flags.answered?1:0)
     g.uniform1f(locs[6],flags.loop?1:0)
     g.uniform1i(locs[7],flags.cache?1:0)
@@ -1128,17 +1318,27 @@ async function loadScene(g,url,world){
     g.uniform1i(locs[11],flags.tap?1:0)
     g.uniform4i(locs[8],flags.answered&&!flags.door_echo?1:0,
       flags.loop&&!flags.chair&&!flags.diary?1:0,flags.diary&&!flags.solved?1:0,flags.spring_key?1:0)
-    const h=hypot(1,A),v=hypot(1,B)
+    // Test the support point of each box against the camera's clip planes.
+    const side=(axis,scale,sign)=>[
+      front[0]*scale+axis[0]*sign,front[1]*scale+axis[1]*sign,front[2]*scale+axis[2]*sign]
+    const planes=[side(right,A-sx,1),side(right,A+sx,-1),side(up,B-sy,1),side(up,B+sy,-1)]
     for(const b of batches){
       const x=b.center[0]-eye[0],y=b.center[1]-eye[1],z=b.center[2]-eye[2]
+      const half=b.half
       b.depth=x*front[0]+y*front[1]+z*front[2]
-      b.show=b.depth>=-b.r && b.depth<10+b.r &&
-        Math.abs(x*right[0]+y*right[1]+z*right[2])<=b.depth*A+b.r*h &&
-        Math.abs(x*up[0]+y*up[1]+z*up[2])<=b.depth*B+b.r*v
+      const along=half[0]*Math.abs(front[0])+half[1]*Math.abs(front[1])+half[2]*Math.abs(front[2])
+      // The shader's 1.005*z-.071 clip coordinate gives a 14.2 m far plane.
+      b.show=b.depth+along>=near&&b.depth-along<14.21
+      if(!b.show)continue
+      for(const n of planes){
+        if(x*n[0]+y*n[1]+z*n[2]+half[0]*Math.abs(n[0])+half[1]*Math.abs(n[1])+half[2]*Math.abs(n[2])<0){
+          b.show=false;break
+        }
+      }
     }
     batches.sort((a,b)=>a.depth-b.depth)
     for(const b of batches)if(b.show)g.drawElements(g.TRIANGLES,b.n,g.UNSIGNED_INT,b.offset)
-    if(labels){
+    if(labels&&!depth){
       g.enable(g.BLEND)
       g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
       g.depthMask(false)
@@ -1146,6 +1346,49 @@ async function loadScene(g,url,world){
       g.depthMask(true)
       g.disable(g.BLEND)
     }
+  }
+  g.clearColor(.015,.02,.028,1)
+  return (eye,front,right,up,A,B,lamp,flags,breath,smoke)=>{
+    // Match the torch's hand offset. Its depth pass uses the same animated
+    // positions as the colour pass, including the door, quilt and slippers.
+    if(lamp&&shadow.fb){
+      const grip=eye.map((x,i)=>x+.092*right[i]-.086*up[i]+.052*front[i])
+      g.useProgram(depthProgram)
+      g.bindFramebuffer(g.FRAMEBUFFER,shadow.fb)
+      g.viewport(0,0,shadowSize,shadowSize)
+      g.enable(g.POLYGON_OFFSET_FILL)
+      g.polygonOffset(1.35,1.5)
+      draw(grip,front,right,up,1,1,false,flags,breath,smoke,true)
+      g.disable(g.POLYGON_OFFSET_FILL)
+      g.useProgram(program)
+    }
+    g.uniform1i(shadows,shadow.fb?1:0)
+    // Only the nearest mirror in the player's room can be visible. Place
+    // the reflected eye behind the silvering and clip at the glass itself.
+    let activeMirror=0
+    if(mirror.fb)for(const [i,[center,x,y,n,w,h]] of (world.mirrors||[]).entries()){
+      if(Math.abs(eye[1]-center[1])>1.85)continue
+      const offset=eye.map((v,k)=>v-center[k])
+      const z=dot(offset,n),u=dot(offset,x),v=dot(offset,y),f=-dot(offset,front)
+      if(z<.035||z>(n[0]>.9?3.85:2.73)||Math.abs(u)>2.29||f<-.12)continue
+      const radius=.5*hypot(w,h)
+      if(Math.abs(dot(offset,right))>f*A+radius*hypot(1,A)||
+         Math.abs(dot(offset,up))>f*B+radius*hypot(1,B))continue
+      const reflected=eye.map((a,k)=>a-2*z*n[k])
+      g.activeTexture(g.TEXTURE8)
+      g.bindTexture(g.TEXTURE_2D,null)
+      g.bindFramebuffer(g.FRAMEBUFFER,mirror.fb)
+      g.viewport(0,0,mirrorSize,mirrorSize)
+      g.uniform1i(mirrorID,0)
+      draw(reflected,n,x,y,w/(2*z),h/(2*z),false,flags,breath,smoke,false,-u/z,-v/z,z+.006)
+      g.bindTexture(g.TEXTURE_2D,mirror.tex)
+      activeMirror=i+1
+      break
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER,null)
+    g.viewport(0,0,g.canvas.width,g.canvas.height)
+    g.uniform1i(mirrorID,activeMirror)
+    draw(eye,front,right,up,A,B,lamp,flags,breath,smoke)
   }
 }
 
@@ -1162,6 +1405,7 @@ export async function roam(canvas,url,world,api){
   const stillPixels=modest?4194304:6291456,travelPixels=modest?1048576:1572864
   const maxSide=g.getParameter(g.MAX_RENDERBUFFER_SIZE)
   let refineAt=0,nextBreath=0,panned=false,lastSmoke=0
+  let motionBudget=travelPixels,slowFrames=0,fastFrames=0,lastMotion=0
   let foot=[0,0,0],yaw=0,pitch=0,active=false,dirty=true,last=0,lastStep=0,walking=0
   let previous=null,ticket=0,drag=null,stick=null,dx=0,dz=0
   function reset(){
@@ -1253,7 +1497,7 @@ export async function roam(canvas,url,world,api){
   function frame(now){
     if(!active)return
     ticket=requestAnimationFrame(frame)
-    if(now-last<21&&!dirty)return
+    if(now-last<14&&!dirty)return
     const elapsed=clamp((now-last)*.001,0,.5),dt=Math.min(elapsed,.084)
     last=now
     const turn=held('ArrowRight')-held('ArrowLeft')+edge
@@ -1283,7 +1527,21 @@ export async function roam(canvas,url,world,api){
     const width=canvas.clientWidth,height=canvas.clientHeight
     if(!width||!height){dirty=true;return}
     const native=Math.min(devicePixelRatio,maxSide/Math.max(width,height),Math.sqrt(stillPixels/(width*height)))
-    const travel=Math.min(native,Math.sqrt(travelPixels/(width*height)))
+    // Adapt sustained motion only. Exclude first frames after a pause or idle,
+    // and wait considerably longer before raising the budget to avoid flicker.
+    if(moving){
+      const gap=now-lastMotion
+      if(gap<120&&lastMotion){
+        slowFrames=gap>38?slowFrames+1:Math.max(0,slowFrames-1)
+        fastFrames=gap<24?fastFrames+1:0
+        if(slowFrames>=9||fastFrames>=96){
+          motionBudget=clamp(motionBudget*(slowFrames>=9?.676:1.35),524288,travelPixels)
+          slowFrames=fastFrames=0
+        }
+      }else slowFrames=fastFrames=0
+      lastMotion=now
+    }else lastMotion=0
+    const travel=Math.min(native,Math.sqrt(motionBudget/(width*height)))
     if(moving&&travel<native)refineAt=now+340
     else if(now>=refineAt||travel===native)refineAt=0
     const ratio=refineAt?travel:native

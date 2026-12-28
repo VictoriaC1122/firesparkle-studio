@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=daab055ba9540690'
-import {roam,shortcuts,drawShortcut} from './roam.js?v=daab055ba9540690'
+import {puzzle} from './puzzles.js?v=06f049e4bc605ec3'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=06f049e4bc605ec3'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=daab055ba9540690'
+const url=path=>path+'?v=06f049e4bc605ec3'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -28,7 +28,7 @@ let quiet=!!load(soundKey,false)
 const fine=matchMedia('(any-pointer:fine)')
 let mouseInput=fine.matches&&!matchMedia('(pointer:coarse)').matches
 document.addEventListener('pointerdown',e=>{
-  if(e.pointerType)mouseInput=e.pointerType==='mouse'
+  if(e.pointerType)mouseInput=e.pointerType==='mouse'&&(fine.matches||!navigator.maxTouchPoints)
 },true)
 const lessMotion=matchMedia('(prefers-reduced-motion:reduce)')
 const settingKey=storage+'.settings'
@@ -306,7 +306,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v2.15.3　#174')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.0　#175')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -473,6 +473,7 @@ function setPhoto(id){
   return box
 }
 function label(key){
+  if(key==='today')return '看日曆'
   if(key==='mother_coat'&&F.mother_coat&&!F.laundry_key)return '摸口袋'
   if(key==='diary'&&F.diary)return '重讀日記'
   if(key==='tap'&&F.tap)return '水龍頭'
@@ -833,6 +834,7 @@ function use(key){
   say('')
 
   switch(key){
+    case 'today':play('paper');say(data.today);break
     case 'spring':play('latch');say(F.spring_key?'門鎖開了。':'房門上了鎖。');break
     case 'entry':play('horror_entry_latch');play('creak',.35);view('door');break
     case 'outside':play('threshold');view('outside');break
