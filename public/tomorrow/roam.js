@@ -5,6 +5,11 @@ layout(location=0) in vec3 pos;
 layout(location=1) in vec3 n;
 layout(location=2) in vec4 rgba;
 layout(location=3) in float joint;
+layout(location=4) in float part;
+uniform highp sampler2D movement;
+uniform int reflected;
+uniform float recoil;
+flat out float opacity;
 uniform vec3 gate,boxPivot;
 uniform vec2 angles;
 uniform bvec4 reveal;
@@ -20,73 +25,57 @@ uniform vec4 story;
 out vec3 v, normal, albedo;
 flat out int kind;
 // Chapter I quilt.gdshader, evaluated in the double bed’s local coordinates.
-// A soft upper envelope lets the fabric bridge adjacent points of contact.
-// Lengths are metres along the bed: headboard at -1 and feet at +1.
-float drape(float a,float b,float softness){
-  float h=max(softness-abs(a-b),0.)/softness;
-  return max(a,b)+h*h*softness*.25;
-}
+// The loose fold is a draft in the linen, not a solid under the quilt.
 float rise(vec2 at,vec2 radii){
   vec2 d=at/radii;
   return exp(-dot(d,d));
 }
-float dome(vec2 at,vec2 radii){
-  vec2 d=at/radii;
-  float a=dot(d,d);
-  return exp(-a*(.33+.61*a));
-}
-float support(vec2 p0){
-  const float recoil=0.;
-  float inhale=clamp(.5+(story.z-1.)*10.,0.,1.);
-  float z=p0.y;
-  // The shoulder pulls toward the wall, followed by a bend at the knee.
-  float turn=recoil*exp(-3.8*(z+.31)*(z+.31));
-  float x=p0.x+.244-.175*(z+.64)+.014*sin(z*7.)-.113*turn;
-  z+=.044*recoil*smoothstep(.08,.54,z);
-  float ribs=rise(vec2(x,z+.245),vec2(.254,.237));
-  float neck=.201*rise(vec2(x,z+.489),vec2(.190,.31));
-  // Cloth settles against the pillow at either side of the skull.
-  float pillow=.129*(1.-smoothstep(.258,.43,abs(p0.x+.427)))
-    *smoothstep(-.94,-.814,z)*(1.-smoothstep(-.603,-.435,z));
-  float head=dome(vec2(x+.014,z+.678),vec2(.146,.199));
-  float y=drape(neck,pillow,.05)+.198*head;
-  // A cheek and a tilted chin keep the hood from looking spherical.
-  y+=.024*rise(vec2(x-.004,z+.729),vec2(.103,.062));
-  y+=.046*rise(vec2(x+.056,z+.641),vec2(.034,.042));
-  y+=.014*rise(vec2(x+.045,z+.61),vec2(.041,.043));
-  y+=.025*rise(vec2(x+.052,z+.566),vec2(.069,.043));
-  float shoulder=(.241+.04*turn)*dome(vec2(x,z+.364-.046*x),vec2(.301,.17));
-  float chest=.264*ribs+.033*inhale*ribs;
-  float waist=.211*rise(vec2(x,z+.048),vec2(.262,.298));
-  float hips=.241*rise(vec2(x-.014,z-.069),vec2(.265,.209));
-  y=drape(y,drape(shoulder,chest,.098),.074);
-  y=drape(y,drape(waist,hips,.058),.088);
-  // Arms taper toward the wrists, one crossing the stomach.
-  y=drape(y,.185*rise(vec2(abs(x)-.234,z+.17),vec2(.133,.276)),.059);
-  y=drape(y,.27*rise(vec2(x+.046,z+.101-.28*x),vec2(.246,.092)),.055);
-  y+=.024*rise(vec2(x+.235,z+.309),vec2(.079,.101));
-  float leg=x-.035*sin((z-.098)*5.);
-  // The nearer knee is bent a little higher, feet turned outward.
-  float left=.163*rise(vec2(leg+.097,z-.328),vec2(.148,.293));
-  float right=.148*rise(vec2(leg-.102,z-.287),vec2(.151,.309));
-  left+=(.09+.036*recoil)*rise(vec2(leg+.11,z-.396),vec2(.124,.119));
-  right+=.059*rise(vec2(leg-.111,z-.436),vec2(.113,.143));
-  float knees=drape(left,right,.096);
-  y=drape(y,knees,.087);
-  float shins=.109*rise(vec2(abs(x)-.091,z-.602),vec2(.119,.242));
-  float toes=.175*dome(vec2(abs(x)-.104,z-.826-.126*x),vec2(.104,.118));
-  y=drape(y,drape(shins,toes,.076),.063);
-  // Broad sloping folds run away from the point of greatest tension.
-  float pleat=z+.347-.41*abs(x)+.026*sin(9.*x);
-  y+=.034*rise(vec2(abs(x)-.293,pleat),vec2(.206,.049));
-  y+=.023*rise(vec2(abs(x)-.195,z-.28+.61*abs(x)),vec2(.283,.042));
-  return y;
+float support(vec2 q){
+  float inhale=clamp((story.z-1.)*10.,0.,1.);
+  float x=q.x+.23-.08*recoil;
+  float z=q.y+.17*sin(3.8*x)-.035*inhale;
+  float lifted=(.079+.063*inhale)*rise(vec2(x,z+.21),vec2(.61,.245));
+  float seam=.051*rise(vec2(x,z+.41-.13*x),vec2(.59,.058));
+  float fold=.087*rise(vec2(x+.14,z-.34+.31*x),vec2(.56,.13));
+  float hem=(.054+.068*recoil)*rise(vec2(x-.13,z-.58-.12*x),vec2(.34,.085));
+  return lifted+seam+fold+hem;
 }
 
 void main(){
   kind=int(rgba.w);
   vec3 p=pos;
   normal=normalize(n);
+  opacity=1.;
+  if(part>.5){
+    int id=int(part);
+    vec4 info=texelFetch(movement,ivec2(3,id),0);
+    if(info.x<=0. || (info.y>0. && int(info.y)!=reflected)){
+      gl_Position=vec4(2.,2.,2.,1.);return;
+    }
+    opacity=info.x;
+    if(info.w>.5){
+      // washcloth.gdshader. Only the fold below the pipe is wrung.
+      vec2 uv=rgba.xy/255.;
+      float pull=info.z;
+      float delayed=pull-smoothstep(.19,.94,uv.y)*1.04;
+      float end=smoothstep(.21,.96,uv.y);
+      float side=smoothstep(-.057,.057,p.x-2.761)*2.-1.;
+      float curl=sin(delayed)*side;
+      p.x+=.0048*side*sin(.631*pull)-.009*end*sin(delayed);
+      p.y+=.01*curl+.002*cos(uv.x*33.+delayed);
+      p.z+=.011*cos(delayed)*side+.008*end*sin(uv.x*16.+delayed);
+      float clutch=smoothstep(.03,.052,abs(p.x-2.761))*(1.-smoothstep(.25,.49,uv.y));
+      p.z-=.0024*clutch;
+      p.y+=.0026*clutch*sin(pull-.39)*side;
+      normal=normalize(normal+vec3(.105*cos(delayed+uv.x*6.2),0.,.06*curl));
+    }
+    vec4 a=texelFetch(movement,ivec2(0,id),0);
+    vec4 b=texelFetch(movement,ivec2(1,id),0);
+    vec4 c=texelFetch(movement,ivec2(2,id),0);
+    mat3 rot=transpose(mat3(a.xyz,b.xyz,c.xyz));
+    p=rot*p+vec3(a.w,b.w,c.w);
+    normal=normalize(rot*normal);
+  }
   if(joint==1.){
     mat2 turn=mat2(cos(angles.x),-sin(angles.x),sin(angles.x),cos(angles.x));
     p.xz=gate.xz+turn*(p.xz-gate.xz);
@@ -106,19 +95,10 @@ void main(){
   if(kind==227){
     if(taken){gl_Position=vec4(2.,2.,2.,1.);return;}
     kind=0;
-  }else if((kind>=208 && kind<224)||kind==240){
-    // The exported leaf is open. Undo its hinge rotation while locked.
-    if(!encounter.w){
-      vec2 hinge=vec2(-1.18,2.155);
-      mat2 swing=mat2(cos(1.585),sin(1.585),-sin(1.585),cos(1.585));
-      p.xz=hinge+swing*(p.xz-hinge);
-      normal.xz=swing*normal.xz;
-    }
-    kind=kind==240?239:kind-208;
   }else if(kind>=192 && kind<208){
     bool show=kind==192?encounter.x:kind==193?encounter.y:encounter.z;
     if(!show){gl_Position=vec4(2.,2.,2.,1.);return;}
-    kind=0;
+    kind=kind==194?0:251;
   }else if(kind>=64 && kind<192){
     if(looped>.5){
       vec2 pivot=kind>=128?vec2(-.176,6.922918):vec2(-.312,6.942912);
@@ -128,10 +108,11 @@ void main(){
     kind=kind%64;
   }
   if(kind>=32 && kind<64){
-    if(story.y<.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+    if(story.y<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
     kind-=32;
   }
   if(kind>=16 && kind<32){p.x-=.796*story.y;kind-=16;}
+  if(kind==251&&reflected<0){gl_Position=vec4(2.,2.,2.,1.);return;}
   if(kind==241){p.x-=.796*story.y;kind=239;}
   float underfold=0.;
   if(kind==8 && story.z>0.){
@@ -167,10 +148,15 @@ const fs=`#version 300 es
 precision highp float;
 in vec3 v, normal, albedo;
 flat in int kind;
+flat in float opacity;
+uniform vec3 changes;
+uniform vec4 trailLight;
+uniform vec2 memoryLights;
 out vec4 pixel;
 uniform sampler2D bare, linen, seal, shade, prints, reflection;
 uniform highp sampler2DShadow shadowMap;
 uniform int mirrorID;
+uniform highp int reflected;
 uniform bool shadows;
 uniform highp sampler2DArray finishes;
 uniform highp sampler3D solids;
@@ -286,6 +272,17 @@ vec3 bedding(vec2 tex){
   return color*(1.-.36*stitch(rim.y-.023,.0016)-.23*stitch(rim.y-.029,.0009));
 }
 void main(){
+  if(kind==251){
+    // silhouette.gdshader. The lower hem wicks away and the sides
+    // feather into the room. Light passes through the ink.
+    float side=abs(albedo.x*2.-1.);
+    float wick=.035*sin(37.*albedo.x)+.027*sin(67.*albedo.x);
+    float density=smoothstep(.04,.985,opacity)*smoothstep(.0,.29,albedo.y+wick)*(1.-smoothstep(.72,1.,side));
+    float noise=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    if(noise>density)discard;
+    pixel=vec4(.0023,.0032,.0037,1.);
+    return;
+  }
   vec3 p=v+eye,d=normalize(v),N=normalize(normal);
   if(dot(N,d)>0.) N=-N;
   vec3 a=abs(N);
@@ -312,11 +309,16 @@ void main(){
     vec3 rgb=texture(desks,vec2(t.x,(t.y+float(kind-224))/3.)).rgb;
     float line=kind==224?.034*cos(663.*t.y)*(1.-smoothstep(.002,.005,fwidth(t.y))):0.;
     rgb*=vec3(.92,.99,1.)*(.936-.112*rim+line);
-    pixel=vec4(rgb+vec3(.017,.035,.042),1.);
+    pixel=vec4(rgb*(kind==224?changes.y:1.)+vec3(.017,.035,.042),1.);
     return;
   }
   if(kind>=10&&kind<=12){
-    base=texture(prints,vec2(albedo.x,(clamp(albedo.y,.003,.997)+float(kind-10))/3.)).rgb;
+    base=texture(prints,vec2(albedo.x,(clamp(albedo.y,.003,.997)+float(kind-10))/6.)).rgb;
+  }
+  if(kind==250){
+    vec2 uv=clamp(albedo.xy,vec2(.004),vec2(.996));
+    if(changes.x>.5)uv.x=.504+.492*uv.x;
+    base=texture(prints,vec2(uv.x,(uv.y+3.+changes.x)/6.)).rgb;
   }
   if(kind==10){
     float f=smoothstep(.22,.68,phase.z);
@@ -340,6 +342,7 @@ void main(){
       float speck=fract(52.982*fract(dot(floor(screen*vec2(212.,112.)),vec2(.06711056,.00583715))))-.5;
       feed=vec3(.82,.87,.84)*(.143+snow*.39+line+.144*speck);
     }
+    if(changes.z>0.)feed=mix(feed,texture(prints,vec2(screen.x,(screen.y+5.)/6.)).rgb,changes.z);
     pixel=vec4(feed*.75+vec3(.012,.031,.035),1.);
     return;
   }else if(kind==14){
@@ -494,7 +497,7 @@ void main(){
                  *(.23+.77*smoothstep(.43,.68,streak));
     base=mix(vec3(.018,.026,.021),vec3(.215,.131,.064),tarnish);
     if(mirrorID==int(albedo.z*255.+.5))
-      emission=texture(reflection,vec2(albedo.x,1.-albedo.y)+.001*(scale-.5)).rgb*vec3(.48,.567,.558)*(1.-tarnish);
+      emission=texture(reflection,vec2(albedo.x,1.-albedo.y)+.001*(scale-.5)).rgb*vec3(.737,.791,.791)*(1.-tarnish);
     gloss=.054;
   }else if(kind==235){
     vec3 pane=vec3(.19,.29,.32)*(.58+.48*stain+.17*grit);
@@ -620,8 +623,8 @@ void main(){
     // The screen casts a broad, soft wash on the plaster behind the desk.
     light+=vec3(.56,.79,1.03)*fill*source(rim,N,2.81)
           +vec3(.48,.56,.63)*source(sky,N,5.8)
-          +vec3(.265,.46,.59)*source(monitor,N,2.22)
-          +(kind==7?vec3(.262,.54,.71):vec3(.093,.253,.364))*crt
+          +vec3(.265,.46,.59)*source(monitor,N,2.22)*changes.y
+          +(kind==7?vec3(.262,.54,.71):vec3(.093,.253,.364))*crt*changes.y
           +vec3(.215,.202,.158)*fill*source(vec3(-.013,5.54,-2.49)-p,N,3.1)
           +vec3(.17,.24,.33)*source(vec3(-.171,4.39,3.19)-p,N,2.7);
     shine=vec3(.37,.55,.74)*(fill*sheen(rim,ray)+sheen(sky,ray));
@@ -634,14 +637,17 @@ void main(){
     light+=vec3(.71,.528,.273)*source(vec3(-3.733,4.934,3.052)-p,N,2.762);
     light+=vec3(.23,.207,.122)*source(vec3(.213,4.95,2.56)-p,N,2.77);
   }
-  if(phase.y>.5 && story.w<.5 && upper<.5){
-    // The telephone picks up a warm glint only until it is answered.
-    light+=vec3(.48,.17,.055)*source(vec3(-.934,1.256,4.298)-p,N,1.41);
+  if(upper<.5&&!commonStair){
+    // These lights belong to distinct memories. The phone only pulses
+    // between the final table memory and lifting the receiver.
+    light+=vec3(.48,.17,.055)*memoryLights.x*source(vec3(-.934,1.256,4.298)-p,N,1.41);
+    light+=vec3(.59,.70,.81)*memoryLights.y*source(vec3(-2.38,1.753,5.67)-p,N,2.15);
   }
+  if(trailLight.w>0.)light+=vec3(.749,.776,.659)*trailLight.w*source(trailLight.xyz-p,N,1.65);
   float beam=max(0.,dot(d,front));
-  if(story.x>.5){
+  if(story.x>.001){
     vec3 q=vec3(dot(v,axis),dot(v,up),dot(v,front))-vec3(.092,-.086,.052);
-    float torch=reflector(q)*(1.-.26*phase.y)/(1.+.054*dot(q,q));
+    float torch=story.x*reflector(q)*(1.-.26*phase.y)/(1.+.054*dot(q,q));
     if(upper>.5&&p.z< -4.&&p.x< -1.2)torch*=.833;
     if(shadows&&q.z>.041){
       vec2 st=q.xy/q.z;
@@ -693,15 +699,6 @@ void main(){
     ao*=slippers(p.xz-vec2(-.543,6.932),.905);
     ao*=slippers(p.xz-vec2(-.244,6.934)-looped*vec2(.276,-.18),.745);
   }
-  if(encounter.x && !commonStair && upper<.5 && p.z>6.48){
-    // Anchor the cut-paper figure to the mat and subdue the torch behind it.
-    vec2 footprint=(p.xz-vec2(-.022,7.01))*vec2(3.5,2.5);
-    if(height<.10)ao*=.16+.84*smoothstep(.07,1.,dot(footprint,footprint));
-    if(p.z>7.06){
-      vec2 penumbra=(p.xy-vec2(-.022,.64))*vec2(2.3,.825);
-      light*=.49+.51*smoothstep(.11,1.4,dot(penumbra,penumbra));
-    }
-  }
   ao*=occlusion;
   vec3 c=(base*light+gloss*shine)*ao*.93;
   c*=.87+.25*grit;
@@ -743,6 +740,7 @@ void main(){
   c*=1.-(.036+.095*story.x)*(1.-smoothstep(.046,.254,peak))*(1.-.85*phase.y);
   c=mix(c,vec3(dot(c,vec3(.213,.715,.072))),.148);
   c=mix(vec3(.033,.046,.054),c,exp(-(.008+.022*phase.z)*dist));
+  if(reflected>0){pixel=vec4(c,coverage);return;}
   // The same static film grain and optical falloff as house_stock.gdshaderinc.
   vec2 screen=.5*vec2(dot(d,axis),dot(d,up))/(view*max(.001,beam));
   screen.x*=1.096;
@@ -788,7 +786,11 @@ export function walk(blocks,point,dx,dz,flags,angle=flags.door_ajar?1.56:0){
     const floor=outside?(b>=11.56?-1.5:b<=9.04?(y< -1.5?-3:0):a<.26?-run:run-3)
       :a>.80 && b>=-.59 && b<2.44 ? (a<2.795?rise:3-rise) : (y>1.5?3:0)
     if(Math.abs(floor-y)>.28)return
-    if(!floor && !flags.spring_key && a< -1.05 && b>-.79 && b<3.5)return
+    if(a< -1.018&&x>=-1.018){
+      if(!floor&&!flags.spring_open&&b>-.79&&b<3.5)return
+      if(floor===3&&b> -3.46&&b<3.57&&!flags[b>1.59?'parents_open':'sister_open'])return
+    }
+    if(floor===3&&!flags.wash_open&&a>1.178&&x<=1.178&&b> -3.46&&b<-.65)return
     for(const [l,h,t,r,j,k] of blocks){
       if(h>=floor+1.65 || j<=floor+.135)continue
       const shift=chestOffset(flags.push,l,h,t,r)
@@ -823,27 +825,8 @@ function roomAt([x,y,z],previous){
   return 'dining'
 }
 
-// Interactions use the same anchors as the desktop chapter. The apartment's
-// open living / dining space is one physical room with two sets of props.
-const targets={
-  foyer:['entry','entry_camera','flashlight','map_found','bell','newspaper','shoe'],
-  dining:['table','letter','phone','feet'],
-  living:['photo','push','diary'],
-  kitchen:['fridge','service_receipt'],
-  bathroom:['cloth','tap'],
-  landing:['monitor','month','today'],
-  passage:['spring'],
-  spring:['sister_computer','sister_desk','child_pair','spring_plate'],
-  laundry:['mother_coat','warning','appliance_plate','tile','blue_towel'],
-  parents:['parents_bed','box','wardrobe','parents_mirror','close_lid','lining','fold_corner','family_photo','registered_log','mothers_letter'],
-  study:['news','drawer'],
-  mingri:['child_alone','mingri_bag','torn_book','mingri_plate','mingri_laptop','commute','love_letter','rental','penguin','breakfast']
-}
-
-// Clip a finite eye-to-prop segment against the exported solid walls, doors
-// and furniture. Leave a few centimetres for a marker set into the surface.
-function obstructed(origin,delta,blocks,pushed){
-  const limit=1-.075/hypot(...delta)
+function obstructed(origin,delta,blocks,pushed,margin=.137){
+  const limit=1-margin/hypot(...delta)
   for(const [l,h,t,r,j,k] of blocks){
     if(h>Math.max(origin[1],origin[1]+delta[1])||j<Math.min(origin[1],origin[1]+delta[1]))continue
     const shift=chestOffset(pushed,l,h,t,r)
@@ -868,112 +851,48 @@ function obstructed(origin,delta,blocks,pushed){
 
 export function sight(foot,front,right,up,A,B,world,flags,previous,height=1.568){
   const [x,y,z]=foot,p=world.points,eye=[x,y+height,z]
-  const area=roomAt(foot,previous)
-  let room=area,target=null,best=Infinity
-  const dot=(v,w)=>v[0]*w[0]+v[1]*w[1]+v[2]*w[2]
-  function project(pt){
-    const v=[pt[0]-x,pt[1]-eye[1],pt[2]-z],d=dot(v,front)
-    if(d<=.035)return
-    const u=dot(v,right)/d,t=dot(v,up)/d
-    if(Math.abs(u)>A*.93||Math.abs(t)>B*.93)return
-    return {v,error:hypot(u,t)}
-  }
-  function aim(id,pt,owner,range=1.56,cone=.34){
-    if(!pt||hypot(pt[0]-x,pt[2]-z)>range)return
-    const hit=project(pt)
-    if(!hit||hit.error>cone)return
-    const score=hit.error+.009*hypot(...hit.v)
-    if(score>=best||obstructed(eye,hit.v,world.blocks,flags.push))return
-    best=score;target=id;room=owner
-  }
-  function test(owner){
-    for(const id of targets[owner]||[]){
-      switch(id){
-        case 'entry':
-          if(flags.answered&&!flags.door_echo){
-            aim('figure',[-.018,1.21,7.012],owner,1.86,.49)
-            aim('figure',p.entry,owner,1.86,.45)
-          }else if(!flags.door_ajar){
-            aim(id,p.entry,owner,1.86,.44)
-            const t=(7.367-z)/front[2]
-            if(t>0&&t<1.82){
-              const hit=[clamp(x+t*front[0],-.495,.495),clamp(eye[1]+t*front[1],.05,2.07),7.367]
-              aim(id,hit,owner,1.84,.25)
-            }
-          }
-          break
-        case 'child_pair':case 'child_alone':
-          if(x< -1.19&&!flags.last_memory&&!flags[id+'_answer']&&!flags[id+'_seen']){
-            const [a,b,c]=p[id]
-            aim(id,[a,b+.22,c],owner,id==='child_pair'?2.24:2.08,.42)
-            aim(id,p[id],owner,2.08,.37)
-          }
-          break
-        case 'map_found':if(!flags.map_found)aim(id,p[id],owner,1.65,.24);break
-        case 'box':if(!flags.box||flags.box_closed)aim(id,p[id],owner,1.63,.43);break
-        case 'close_lid':
-          if(flags.box&&!flags.box_closed)aim(id,world.lidTarget||[-4.106,3.934,3.657],owner,1.88,.18)
-          break
-        case 'fold_corner':case 'lining':case 'family_photo':case 'registered_log':case 'mothers_letter':
-          if(!flags.box||flags.box_closed||(id==='fold_corner'&&flags.box_clothes_folded))break
-          aim(id,p[id],owner,1.81,.19);break
-        case 'flashlight':if(!flags.flashlight)aim(id,p[id],owner,1.67,.4);break
-        case 'shoe':
-          aim(id,flags.loop?[.032,.061,6.745]:p.shoes_out,owner)
-          aim(id,p.shoe,owner)
-          break
-        case 'photo':aim(id,flags.push?[p.photo[0]-.796,...p.photo.slice(1)]:p.photo,owner);break
-        case 'push':if(!flags.push)aim(id,p.push,owner,1.53,.43);break
-        case 'diary':if(flags.push)aim(id,p.diary,owner,1.64,.48);break
-        case 'table':
-          aim(id,p.table,owner,1.84,.42)
-          aim(id,[-2.56,.89,5.63],owner,1.87,.42)
-          if(flags.loop&&!flags.chair&&!flags.diary)aim(id,[-3.141,1.14,5.011],owner,1.74,.37)
-          break
-        case 'feet':
-          if(height<.97&&flags.diary&&!flags.solved)aim(id,[clamp(x,-3.53,-1.6),.27,clamp(z,5.11,6.25)],owner,1.13,.34)
-          break
-        case 'monitor':case 'month':case 'today':
-          if(p[id]&&z<p.monitor[2])aim(id,p[id],owner,1.45,.4)
-          break
-        case 'spring':if(!flags.spring_key)aim(id,[-1.18,1.18,1.637],owner,1.35,.46);break
-        case 'parents_bed':
-          if(flags.bed_touched)break
-          aim(id,p[id],owner,1.98,.46)
-          aim(id,[-3.23,3.89,6.18],owner,2.07,.46)
-          aim(id,[-3.22,3.67,5.06],owner,1.76,.44)
-          break
-        case 'wardrobe':
-          aim(id,p[id],owner,1.72,.47)
-          aim(id,p.skirt,owner,1.72,.47)
-          break
-        case 'mingri_laptop':case 'sister_computer':case 'news':
-          aim(id,p[id],owner,1.76,.38)
-          break
-        case 'drawer':if(flags.news)aim(id,p.study_drawer,owner);break
-        default:aim(id,p[id],owner)
-      }
+  const room=roomAt(foot,previous),rig=world.rig,D=rig?.D
+  let target=D?.catchTarget({eye,front})||(rig?.feet()?'under_table':null)
+  if(target)return {room,target}
+  let best=1.05
+  const inside=flags.box&&!flags.box_closed
+  for(const [id,[,size,range,group]] of Object.entries(world.hits)){
+    if(id==='bath_curtain'||D?.ids.includes(id)&&!D.visible(id))continue
+    const door=['parents','wash','sister','spring'].includes(id)
+    const child=id==='child_pair'||id==='child_alone'
+    if(door&&flags[id+'_open']||child&&(x>=-1.19||flags.last_memory||flags[id+'_answer']||flags[id+'_seen']))continue
+    if(['hanger','flashlight','map_found','push','tap','news_bits'].includes(id)&&flags[id])continue
+    if(id==='desk_coins'&&!flags.desk_change||id==='diary'&&!flags.push||id==='parents_bed'&&flags.bed_touched||
+       id==='entry'&&flags.door_ajar||id==='under_table'&&height>1||id==='box'&&inside||
+       (id==='close_lid'||group==='boxInside')&&!inside||id==='fold_corner'&&flags.box_clothes_folded)continue
+    const at=rig?rig.point(id):p[id]
+    if(!at)continue
+    const a=at[0]-x,b=at[1]-eye[1],c=at[2]-z,dist=hypot(a,b,c)
+    if(dist>range||dist<.02||door&&front[0]*Math.sign(a)<.4)continue
+    if(rig&&(id==='spring_plate'||id==='mingri_plate')){
+      const m=rig.matrices[group],pt=world.pivots[group].at
+      if(m[2]*(x-pt[0])+m[10]*(z-pt[2])<=0)continue
     }
+    const dot=a*front[0]+b*front[1]+c*front[2]
+    if(dot<.01)continue
+    let radius=size+.044*dist
+    if(!flags[id]&&['diary','letter','monitor','mother_coat','warning','lining','registered_log','appliance_plate','service_receipt'].includes(id))radius+=.055
+    let score=hypot(a-dot*front[0],b-dot*front[1],c-dot*front[2])/radius
+    if(child&&flags.crouch){
+      const t=dot+.285*front[1],off=hypot(a-t*front[0],b+.285-t*front[1],c-t*front[2])
+      if(t>0&&off<.205)score=Math.min(score,.63*off)
+    }
+    if(score>best)continue
+    if(id==='bath_drain'){
+      const t=(3.605-at[1])/Math.max(.01,-b)
+      if(t>=1||at[0]-a*t<3.955)continue
+    }else if(obstructed(eye,[a,b,c],world.blocks,flags.push,door?.18:.137)&&id!=='under_table')continue
+    best=score;target=id
   }
-  if(area==='living'||area==='dining'||area==='foyer'){
-    test('living');test('dining');test('foyer')
-  }else test(area)
-  // Secondary details can be close to a story item. A story target wins.
-  if(!target)for(const [id,[radius,range]] of Object.entries(world.noteAim||{})){
-    const point=p[id]
-    if(!point||Math.abs(point[1]-eye[1])>1.99)continue
-    const distance=hypot(point[0]-x,point[1]-eye[1],point[2]-z)
-    if(distance<=range)aim(id,point,area,range,clamp(radius/distance,.07,.255))
-  }
-  const seesBed=area==='parents'&&[[-3.21,3.83,6.18],[-3.21,3.85,6.55]].some(pt=>{
-    const h=project(pt)
-    return h&&!obstructed(eye,h.v,world.blocks,flags.push)
-  })
-  const entered=previous&&previous!==room&&room!=='stairs'&&room!=='passage'?room:null
-  return {room,seesBed,canInspect:target!==null,target,entered}
+  if(!target&&!flags.door_ajar&&z>6.85&&z<7.4&&Math.abs(x)<.53&&front[2]>.45)target='entry'
+  return {room,target}
 }
 
-// Both the room texture and the readable desktop use these decorative icons.
 export const shortcuts=[['MSN','Messenger'],['Yahoo!奇摩','即時通'],['無名小站'],['KKMan'],['Internet','Explorer'],['Windows','Media Player']]
 export function drawShortcut(ctx,i){
   ctx.save()
@@ -1111,6 +1030,71 @@ async function loadScene(g,url,world){
   const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const [size,count]=new Uint32Array(data,0,2)
   if(data.byteLength!==8+size*28+count*4)throw Error('house format')
+  // cinders.gdshader. The same 590 seeded particles as the packaged
+  // chapter, in world space, with their own depth-tested translucent pass.
+  const motes=world.cinders?new Float32Array(Uint8Array.from(atob(world.cinders),s=>s.charCodeAt(0)).buffer):null
+  let flakes,ashVao,ash
+  if(motes){
+    flakes=g.createProgram()
+    for(const [type,source] of [[g.VERTEX_SHADER,`#version 300 es
+precision highp float;
+layout(location=0) in vec4 at;
+layout(location=1) in vec3 sampleData;
+uniform vec3 eye,axis,up,front,frustum;
+uniform vec2 view;
+uniform float seconds,smoke,beam;
+out vec2 uv;
+out float fade;
+out float flake;
+void main(){
+  float seed=sampleData.x;
+  float age=fract(seconds*(.039+.048*sampleData.y)+seed);
+  float arc=seed*87.4+seconds*.92;
+  uv=vec2(float(gl_VertexID%2),float(gl_VertexID/2));
+  vec3 p=vec3((uv-.5)*vec2(.009,.013),0.);
+  p.z+=cos(arc)*p.y;
+  p.x*=.43+.48*sin(arc+age*13.);
+  p.y+=(.5-age)*2.36;
+  p.x+=.18*sin(arc*.48)+.063*sin(arc*1.33);
+  p.z+=.117*cos(arc*.43);
+  p.yz=mat2(cos(.09),sin(.09),-sin(.09),cos(.09))*p.yz;
+  p.xz=mat2(cos(at.w),-sin(at.w),sin(at.w),cos(at.w))*p.xz;
+  vec3 delta=at.xyz+p-eye;
+  float z=dot(delta,front),near=frustum.z;
+  vec2 xy=vec2(dot(delta,axis),dot(delta,up))-frustum.xy*z;
+  gl_Position=vec4(xy/view,near>0.?z+2.*near*(z-14.2)/(14.2-near):1.005*z-.071,z);
+  float cone=1.-smoothstep(.18,.71,length(xy)/max(.01,z));
+  flake=(.18+.55*sampleData.z)*(.41+.59*beam*cone);
+  fade=step(.28,length(delta))*smoke*smoothstep(.0,.19,age)*(1.-smoothstep(.86,1.,age));
+}`],[g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec2 uv;
+in float fade;
+in float flake;
+out vec4 pixel;
+void main(){
+  float cut=length(uv-.5)+.06*sin(uv.x*13.+7.*uv.y);
+  pixel=vec4(vec3(.91,.85,.72)*flake,fade*(1.-smoothstep(.31,.52,cut))*.87);
+}`]]){
+      const shader=g.createShader(type)
+      g.shaderSource(shader,source);g.compileShader(shader)
+      if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
+      g.attachShader(flakes,shader);g.deleteShader(shader)
+    }
+    g.linkProgram(flakes)
+    if(!g.getProgramParameter(flakes,g.LINK_STATUS))throw Error(g.getProgramInfoLog(flakes))
+    ashVao=g.createVertexArray()
+    g.bindVertexArray(ashVao)
+    g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+    g.bufferData(g.ARRAY_BUFFER,motes,g.STATIC_DRAW)
+    for(const i of [0,1]){
+      g.enableVertexAttribArray(i)
+      g.vertexAttribPointer(i,4-i,g.FLOAT,false,28,i*16)
+      g.vertexAttribDivisor(i,1)
+    }
+    g.bindVertexArray(null)
+    ash=['eye','front','axis','up','view','frustum','seconds','smoke','beam'].map(id=>g.getUniformLocation(flakes,id))
+  }
   const program=g.createProgram(),depthProgram=g.createProgram()
   for(const [type,src,target] of [[g.VERTEX_SHADER,vs,program],[g.FRAGMENT_SHADER,fs,program],
     [g.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;void main(){}',depthProgram]]){
@@ -1129,11 +1113,45 @@ async function loadScene(g,url,world){
   g.useProgram(program)
   g.enable(g.DEPTH_TEST)
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+  // Each ink outline in remnants.gd is a strip of paired vertices.
+  // Reuse its redundant black RGB channels for the native (side,height)
+  // coordinates. Nothing is added to the download or vertex stride.
+  const paints=new Uint8Array(data,8+24*size,4*size)
+  function inkStrip(start,count,kind){
+    for(let i=0;i<count;i++){
+      const k=4*(start+i)
+      paints[k]=i%2*255
+      paints[k+1]=Math.round(255*Math.floor(i/2)/(count/2-1))
+      paints[k+3]=kind
+    }
+  }
+  for(const key of ['childPair','childAlone','trail','empty','shade','unknown','father','mother',
+      'glass_hand','missing','bath_echo','seated_memory','standing_memory','passing']){
+    const pieces=key==='childPair'?2:1
+    for(const [start,count] of world.pivots[key].ranges){
+      const size=count/pieces
+      for(let i=0;i<pieces;i++)inkStrip(start+i*size,size,251)
+    }
+  }
+  for(let i=0;i<size;i++){
+    const kind=paints[4*i+3]
+    if(kind!==192&&kind!==193)continue
+    const start=i
+    while(i+1<size&&paints[4*(i+1)+3]===kind)i++
+    inkStrip(start,i+1-start,kind)
+  }
   g.bufferData(g.ARRAY_BUFFER,new Uint8Array(data,8,28*size),g.STATIC_DRAW)
   for(let i=0;i<3;i++){
     g.enableVertexAttribArray(i)
     g.vertexAttribPointer(i,i===2?4:3,i===2?g.UNSIGNED_BYTE:g.FLOAT,false,0,12*i*size)
   }
+  const parts=new Uint8Array(size)
+  for(const part of Object.values(world.pivots).sort((a,b)=>a.index-b.index))
+    for(const [start,count] of part.ranges)parts.fill(part.index,start,start+count)
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+  g.bufferData(g.ARRAY_BUFFER,parts,g.STATIC_DRAW)
+  g.enableVertexAttribArray(4)
+  g.vertexAttribPointer(4,1,g.UNSIGNED_BYTE,false,0,0)
   const joints=new Uint8Array(size)
   for(const [id,key] of ['entryRanges','boxLid','boxInside','boxCorner','boxKey','mapRanges','phoneWire','copper','childPair','childAlone'].entries())
     for(const [start,count] of world[key]||[])joints.fill(id+1,start,start+count)
@@ -1144,7 +1162,6 @@ async function loadScene(g,url,world){
   // Batch by floor and lateral zone. Count first, then scatter directly into
   // one typed buffer instead of growing JS arrays for millions of indices.
   const groups=new Map(),pos=new Float32Array(data,8,3*size),indices=new Uint32Array(data,8+28*size,count)
-  const paints=new Uint8Array(data,8+24*size,4*size)
   const batches=[],owner=new Uint16Array(count/3)
   for(let i=0;i<count;i+=3){
     const j=indices[i]*3,k=indices[i+1]*3,l=indices[i+2]*3
@@ -1161,7 +1178,7 @@ async function loadScene(g,url,world){
     let group=floor+(structure?128:Math.floor((x0+x1)/4)+16*Math.floor((z0+z1)/4))
     if(type>=239&&type<=241)group='labels'
     else if(joints[indices[i]]===1||joints[indices[i]]===2)group='hinges'
-    else if(type>=208&&type<224)group='door'
+    else if(parts[indices[i]])group='p'+parts[indices[i]]
     else if(type===8)group='quilt'
     else if(type>=16&&type<32)group='chest'
     else if(type>=64&&type<192)group='shoes'
@@ -1182,7 +1199,7 @@ async function loadScene(g,url,world){
   let offset=0
   for(const b of batches){
     b.center=b.low.map((v,k)=>(v+b.high[k])/2)
-    const pad=motion[b.group]||.01
+    const pad=b.group==='p'+world.pivots.trail.index?16:String(b.group).startsWith('p')?1.86:motion[b.group]||.01
     b.half=b.high.map((v,k)=>v-b.center[k]+pad)
     b.r=hypot(...b.half)
     b.offset=offset*4
@@ -1202,7 +1219,7 @@ async function loadScene(g,url,world){
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
   g.bufferData(g.ELEMENT_ARRAY_BUFFER,sorted,g.STATIC_DRAW)
   const uniform=name=>g.getUniformLocation(program,name)
-  const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum','gate','boxPivot','angles','reveal','remembered']
+  const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum','gate','boxPivot','angles','reveal','remembered','reflected','recoil','changes','movement','trailLight','memoryLights']
   const mainLocs=names.map(uniform),depthLocs=names.map(name=>g.getUniformLocation(depthProgram,name))
   const textures=[url('props/tex-plaster.jpg'),,,url('props/tex-cloth.jpg')]
   const samplers=['bare',null,null,'linen',null,null,'prints',null,null,'noiseFrame','cacheFrame','clipping',null,null,'textiles','calico']
@@ -1218,16 +1235,21 @@ async function loadScene(g,url,world){
   }
   // One photo sheet leaves two of WebGL 2's 16 units for mirrors and shadows.
   const photos=document.createElement('canvas')
-  photos.width=640;photos.height=3*640
+  photos.width=640;photos.height=6*640
   const sheet=photos.getContext('2d')
   const printed=prints.map(async(jpeg,i)=>{
     const src='data:image/jpeg;base64,'+jpeg
-    if(i>=3){textures[11+i]=src;return}
+    if(i===3||i===4){textures[11+i]=src;return}
     const img=new Image()
     img.src=src
     await img.decode()
-    sheet.drawImage(img,0,i*640,640,640)
+    sheet.drawImage(img,0,(i>=5?i-2:i)*640,640,640)
   })
+  printed.push((async()=>{
+    const near=new Image()
+    near.src=url('props/cam-near.jpg');await near.decode()
+    sheet.drawImage(near,0,5*640,640,640)
+  })())
   for(const [i,name] of ['fault','cam0','newspaper'].entries())textures[9+i]=url('props/'+name+'.jpg')
   // The web and native versions share the apartment scans. A single array
   // leaves room for the CCTV, prints and bedding on 16-sampler mobile GPUs.
@@ -1394,8 +1416,23 @@ async function loadScene(g,url,world){
   }
   const shadow=offscreen(7,shadowSize,true),mirror=offscreen(8,mirrorSize,false)
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
-  function draw(eye,front,right,up,A,B,lamp,flags,breath,smoke,depth=false,sx=0,sy=0,near=0){
-    const locs=depth?depthLocs:mainLocs
+  const rows=Object.keys(world.pivots).length+1
+  g.activeTexture(g.TEXTURE0+16)
+  g.bindTexture(g.TEXTURE_2D,g.createTexture())
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST)
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.NEAREST)
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA32F,4,rows,0,g.RGBA,g.FLOAT,null)
+  function draw(eye,front,right,up,A,B,lamp,flags,breath,smoke,depth=false,sx=0,sy=0,near=0,reflected=0){
+    const locs=depth?depthLocs:mainLocs,fx=world.rig.fx
+    if(!depth){
+      const [x,y,z]=fx.trailFoot
+      g.uniform4f(locs[22],x-.44*sin(fx.trailYaw),y+1.19,z-.44*cos(fx.trailYaw),fx.opacity.trail?fx.trailLight:0)
+      g.uniform2f(locs[23],flags.last_memory&&!flags.answered?fx.phone:0,.82*fx.opacity.memory)
+    }
+    g.uniform1i(locs[21],16)
+    g.uniform3f(locs[20],+!!flags.portrait_changed,fx.monitorPower,fx.monitorNear)
+    g.uniform1f(locs[19],fx.recoil)
+    g.uniform1i(locs[18],depth?-1:reflected)
     g.clear(depth?g.DEPTH_BUFFER_BIT:g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
     const axes=[eye,front,right,up]
     axes.forEach((v,i)=>g.uniform3fv(locs[i],v))
@@ -1407,15 +1444,14 @@ async function loadScene(g,url,world){
     const inside=flags.box&&!flags.box_closed
     g.uniform3i(locs[17],flags.door_echo?1:0,flags.child_pair_seen||flags.last_memory?1:0,flags.child_alone_seen||flags.last_memory?1:0)
     g.uniform4i(locs[16],inside?1:0,inside&&!flags.box_clothes_folded?1:0,inside&&flags.lining&&!flags.spring_key?1:0,flags.map_found?0:1)
-    g.uniform4f(locs[5],lamp?1:0,flags.push?1:0,flags.occupied?breath:0,flags.answered?1:0)
+    g.uniform4f(locs[5],lamp?fx.torch:0,world.chestShift??+!!flags.push,flags.occupied?1+.1*fx.bedRise:0,flags.answered?1:0)
     g.uniform1f(locs[6],flags.loop?1:0)
     g.uniform1i(locs[7],flags.cache?1:0)
     g.uniform1i(locs[9],flags.flashlight?1:0)
     const f=clamp((smoke-7)/85,0,1)
     g.uniform3f(locs[10],flags.news?1:0,flags.solved?1:0,f*f*(3-2*f))
     g.uniform1i(locs[11],flags.tap?1:0)
-    g.uniform4i(locs[8],flags.answered&&!flags.door_echo?1:0,
-      flags.loop&&!flags.chair&&!flags.diary?1:0,flags.diary&&!flags.solved?1:0,flags.spring_key?1:0)
+    g.uniform4i(locs[8],+!!fx.opacity.last,+!!fx.opacity.figure,+!!fx.opacity.feet,0)
     // Test the support point of each box against the camera's clip planes.
     const side=(axis,scale,sign)=>[
       front[0]*scale+axis[0]*sign,front[1]*scale+axis[1]*sign,front[2]*scale+axis[2]*sign]
@@ -1436,17 +1472,32 @@ async function loadScene(g,url,world){
     }
     batches.sort((a,b)=>a.depth-b.depth)
     for(const b of batches)if(b.show)g.drawElements(g.TRIANGLES,b.n,g.UNSIGNED_INT,b.offset)
-    if(labels&&!depth){
+    if(depth)return
+    const ashLevel=flags.news&&motes?clamp((f*f*(3-2*f)-.044)/.576,0,1):0
+    if(labels||ashLevel){
       g.enable(g.BLEND)
       g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
       g.depthMask(false)
-      g.drawElements(g.TRIANGLES,labels.n,g.UNSIGNED_INT,labels.offset)
+      if(labels)g.drawElements(g.TRIANGLES,labels.n,g.UNSIGNED_INT,labels.offset)
+      if(ashLevel){
+        g.useProgram(flakes);g.bindVertexArray(ashVao)
+        axes.forEach((v,i)=>g.uniform3fv(ash[i],v))
+        g.uniform2f(ash[4],A,B)
+        g.uniform3f(ash[5],sx,sy,near)
+        g.uniform1f(ash[6],fx.drift)
+        g.uniform1f(ash[7],ashLevel*ashLevel*(3-2*ashLevel))
+        g.uniform1f(ash[8],lamp?fx.torch:0)
+        g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,motes.length/7)
+        g.bindVertexArray(null);g.useProgram(program)
+      }
       g.depthMask(true)
       g.disable(g.BLEND)
     }
   }
   g.clearColor(.015,.02,.028,1)
   return (eye,front,right,up,A,B,lamp,flags,breath,smoke)=>{
+    g.activeTexture(g.TEXTURE0+16)
+    g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,rows,g.RGBA,g.FLOAT,world.rig.pixels)
     // Match the torch's hand offset. Its depth pass uses the same animated
     // positions as the colour pass, including the door, quilt and slippers.
     if(lamp&&shadow.fb){
@@ -1478,7 +1529,7 @@ async function loadScene(g,url,world){
       g.bindFramebuffer(g.FRAMEBUFFER,mirror.fb)
       g.viewport(0,0,mirrorSize,mirrorSize)
       g.uniform1i(mirrorID,0)
-      draw(reflected,n,x,y,w/(2*z),h/(2*z),false,flags,breath,smoke,false,-u/z,-v/z,z+.006)
+      draw(reflected,n,x,y,w/(2*z),h/(2*z),false,flags,breath,smoke,false,-u/z,-v/z,z+.006,i+1)
       g.bindTexture(g.TEXTURE_2D,mirror.tex)
       activeMirror=i+1
       break
@@ -1505,13 +1556,13 @@ export async function roam(canvas,url,world,api){
   let refineAt=0,nextBreath=0,panned=false,lastSmoke=0
   let motionBudget=travelPixels,slowFrames=0,fastFrames=0,lastMotion=0
   let foot=[0,0,0],yaw=0,pitch=0,active=false,dirty=true,last=0,lastStep=0,walking=0
-  let gateT=0,lidT=0,eyeHeight=1.568
+  let gateT=0,lidT=0,eyeHeight=1.568,pushT=0,stepWait=0,zoom=false,fov=65
   const blocked=()=>canvas.parentElement.classList.contains('waking')||api.blocked?.()
   let previous=null,ticket=0,drag=null,stick=null,dx=0,dz=0
   function reset(){
     if(stick!==null&&joy.hasPointerCapture(stick))joy.releasePointerCapture(stick)
     if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id)
-    keys.clear();stepJoy(0,0);drag=stick=null;panned=false
+    keys.clear();stepJoy(0,0);drag=stick=null;panned=false;zoom=false
   }
   function stepJoy(x,y){
     const r=joy.clientWidth*.33||32,d=hypot(x,y)
@@ -1548,7 +1599,10 @@ export async function roam(canvas,url,world,api){
   document.addEventListener('mousemove',e=>{
     if(active&&!blocked()&&locked())pan(e.movementX,e.movementY)
   })
+  canvas.oncontextmenu=e=>e.preventDefault()
+  document.addEventListener('mouseup',e=>{if(e.button===2)zoom=false})
   document.addEventListener('mousedown',e=>{
+    if(active&&!blocked()&&e.button===2&&(locked()||e.target===canvas))zoom=true
     if(active&&!blocked()&&locked()&&e.button===0)api.use()
   })
   document.addEventListener('pointerlockchange',()=>{drag=null;stopCursor()})
@@ -1610,7 +1664,14 @@ export async function roam(canvas,url,world,api){
     let moving=!!turn||oldPitch!==pitch||panned
     panned=false
     const flags=api.flags()
-    const wantedHeight=flags.crouch?.746:1.568
+    const wantedHeight=flags.crouch?.746:1.568,goal=zoom?42:65
+    if(fov!==goal){fov+=clamp(goal-fov,-dt*123,dt*123);moving=true}
+    if(flags.push&&pushT<1){
+      pushT=Math.min(1,pushT+dt/1.3)
+      world.chestShift=.5-.5*cos(Math.PI*pushT)
+      moving=true
+    }
+    stepWait=Math.max(0,stepWait-elapsed)
     if(Math.abs(eyeHeight-wantedHeight)>.0001){
       const old=eyeHeight
       eyeHeight+=clamp(wantedHeight-old,-dt*2.74,dt*2.74)
@@ -1630,21 +1691,34 @@ export async function roam(canvas,url,world,api){
     if(u||f){
       const speed=dt*(flags.crouch?1.19:(held('ShiftLeft')||held('ShiftRight'))?3.33:2.215)/Math.max(1,hypot(u,f))
       const point=walk(world.blocks,foot,(cos(yaw)*u+sin(yaw)*f)*speed,(sin(yaw)*u-cos(yaw)*f)*speed,flags,world.entryTurn)
-      const distance=hypot(point[0]-foot[0],point[2]-foot[2])
+      const distance=hypot(point[0]-foot[0],point[1]-foot[1],point[2]-foot[2])
       walking+=distance
-      if(walking-lastStep>.88){api.step(point[1]);lastStep=walking}
+      const stair=point[1]>.064&&point[1]<2.96||point[2]>9&&point[2]<11.59
+      const running=!flags.crouch&&!!(held('ShiftLeft')||held('ShiftRight'))
+      const stride=flags.crouch?.525:stair?.58:running?.934:.823
+      if(walking-lastStep>=stride&&!stepWait){
+        api.step({foot:point,front:[sin(yaw),0,-cos(yaw)],running})
+        lastStep=walking-(walking-lastStep)%stride;stepWait=stair?.265:.286
+      }
       foot=point
       if(distance)moving=true
     }
     const breathing=flags.occupied&&foot[1]>2.8&&foot[2]>1.7&&foot[0]<-1.1
     const smoke=api.advanceSmoke?.(elapsed)??(flags.solved?92:0)
     if(!active)return
-    const cameraChanged=moving||dirty
+    const width=canvas.clientWidth,height=canvas.clientHeight
+    if(!width||!height){dirty=true;return}
+    const a=width/height,B=clamp(.75/Math.sqrt(a*.82),.65,1.25)*Math.tan(fov*Math.PI/360)/Math.tan(65*Math.PI/360),A=B*a
+    const bob=reducedMotion.matches||zoom?0:sin(walking*6.56)*.014
+    const eye=[foot[0],foot[1]+eyeHeight+bob,foot[2]]
+    const front=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],right=[cos(yaw),0,sin(yaw)]
+    const up=[-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch)]
+    const changed=world.rig.tick(elapsed,{foot,front,eye,right,up,A,B,target:api.target()})
+    api.effects(world.rig.fx)
+    const cameraChanged=moving||dirty||changed
     if(!cameraChanged&&!(refineAt&&now>=refineAt)&&!(breathing&&now>=nextBreath)&&smoke-lastSmoke<.55)return
     lastSmoke=smoke
     dirty=false
-    const width=canvas.clientWidth,height=canvas.clientHeight
-    if(!width||!height){dirty=true;return}
     const native=Math.min(devicePixelRatio,maxSide/Math.max(width,height),Math.sqrt(stillPixels/(width*height)))
     // Adapt sustained motion only. Exclude first frames after a pause or idle,
     // and wait considerably longer before raising the budget to avoid flicker.
@@ -1667,11 +1741,6 @@ export async function roam(canvas,url,world,api){
     const w=Math.round(width*ratio),h=Math.round(height*ratio)
     if(canvas.width!==w)canvas.width=w
     if(canvas.height!==h)canvas.height=h
-    const a=width/height,B=clamp(.75/Math.sqrt(a*.82),.65,1.25),A=B*a
-    const bob=reducedMotion.matches?0:sin(walking*7.12)*.019
-    const eye=[foot[0],foot[1]+eyeHeight+bob,foot[2]]
-    const front=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],right=[cos(yaw),0,sin(yaw)]
-    const up=[-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch)]
     // Restoring detail and the blanket's slow rise are graphics-only frames.
     // Never replay an investigation, autosave or room event to sharpen a still.
     if(cameraChanged){
@@ -1695,7 +1764,8 @@ export async function roam(canvas,url,world,api){
         // The closed door must already be visible as the fade comes up.
         world.entryTurn=1.56*gateT
         world.boxTurn=1.51*lidT
-        walking=lastStep=0
+        pushT=world.chestShift=+!!f.push
+        walking=lastStep=stepWait=0;zoom=false;fov=65
       }
       if(camera?.foot){
         previous=null

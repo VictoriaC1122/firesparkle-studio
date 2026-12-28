@@ -1,6 +1,43 @@
+// After the tap stops there is only the voice and its words. Tapping
+// anywhere dismisses this memory, both here and in the journal.
+function hush(root,page,play,back){
+  const white=document.createElement('article')
+  white.className='story-reader story-hush'
+  white.dataset.page='1'
+  white.tabIndex=0
+  white.setAttribute('role','button')
+  white.setAttribute('aria-keyshortcuts','Enter Space E Escape R')
+  const text=document.createElement('p')
+  text.className='story-words'
+  text.textContent=page.text
+  white.append(text)
+  root.append(white)
+  white.focus({preventScroll:true})
+  let voice
+  function replay(){
+    voice?.stop()
+    voice=play(page.sound,.631)
+  }
+  function key(e){
+    if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
+    if(!['KeyR','KeyE','Enter','NumpadEnter','Space','Escape'].includes(e.code))return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if(!e.repeat)(e.code==='KeyR'?replay:back)()
+  }
+  replay()
+  white.onclick=back
+  window.addEventListener('keydown',key,true)
+  return ()=>{
+    voice?.stop()
+    window.removeEventListener('keydown',key,true)
+  }
+}
+
 // Chapter 1 uses the same hand-turned pages and explicit final action as
 // object_reader.gd. Closing a book never commits even on its last page.
 export function story(book,root,{play,url,back,done}){
+  if(book.pages.length===1&&book.pages[0].sound==='hush')return hush(root,book.pages[0],play,back)
   const add=(parent,tag,cls,text)=>{
     const e=document.createElement(tag)
     if(cls)e.className=cls
@@ -8,7 +45,7 @@ export function story(book,root,{play,url,back,done}){
     parent.append(e)
     return e
   }
-  const paper=book.kind==='paper'||book.kind==='photo'
+  const paper=!['voice','phone','pc'].includes(book.kind)
   const reader=add(root,'article','story-reader '+(paper?'story-paper':'story-voice'))
   const sheet=add(reader,'div','story-sheet')
   const heading=add(sheet,'div','story-heading')
@@ -24,7 +61,6 @@ export function story(book,root,{play,url,back,done}){
   let at=0,choice=0,voice=null,closed=false
   sheet.setAttribute('aria-live','polite')
   sheet.setAttribute('aria-atomic','true')
-  add(reader,'p','story-keys','← →　翻頁　　↑ ↓　選擇　　E ／ 左鍵　確認　　Esc　收起')
   function replay(){
     voice?.stop()
     const id=book.pages[at].sound
@@ -41,6 +77,9 @@ export function story(book,root,{play,url,back,done}){
     btn.dataset.command=command
     const i=actions.children.length-1
     btn.onfocus=()=>select(i)
+    btn.onpointermove=e=>{
+      if(e.pointerType==='mouse'&&(e.movementX||e.movementY))select(i)
+    }
     btn.onclick=click
   }
   function commit(answer){
@@ -79,8 +118,8 @@ export function story(book,root,{play,url,back,done}){
     switch(event.code){
       case 'ArrowLeft':case 'Backspace':cmd=()=>turn(at-1);break
       case 'ArrowRight':cmd=()=>turn(at+1);break
-      case 'KeyW':case 'ArrowUp':cmd=()=>select(choice-1);break
-      case 'KeyS':case 'ArrowDown':cmd=()=>select(choice+1);break
+      case 'KeyW':case 'ArrowUp':case 'KeyA':cmd=()=>select(choice-1);break
+      case 'KeyS':case 'ArrowDown':case 'KeyD':cmd=()=>select(choice+1);break
       case 'KeyR':cmd=replay;break
       case 'Space':case 'Enter':case 'NumpadEnter':
         if(event.target.closest?.('header button'))return

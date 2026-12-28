@@ -11,7 +11,7 @@ function smooth(a,b,t){
 
 export function awakening({state,play,save,cancel,ready,isWalking}){
   stopAwakening()
-  const scene=document.getElementById('walk'),tip=document.getElementById('tutorial')
+  const scene=document.getElementById('walk')
   function layer(id){
     const element=document.createElement('div')
     element.id=id
@@ -29,7 +29,6 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
   let last=performance.now(),ticket=0,awake=false
   state.opening=elapsed
   scene.classList.add('awakening','waking','before-aim')
-  tip.hidden=true
 
   function resetClock(){last=null}
   document.addEventListener('visibilitychange',resetClock)
@@ -39,8 +38,6 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
     cancelAnimationFrame(ticket)
     scene.classList.remove('awakening','waking','before-aim')
     veil.remove();caption.remove();breath.remove()
-    tip.hidden=true
-    tip.style.removeProperty('opacity')
     for(const sound of sounds)sound?.stop()
     stop=null
   }
@@ -72,8 +69,6 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
     if(caption.textContent!==line)caption.textContent=line
     scene.classList.toggle('waking',age<.92)
     scene.classList.toggle('before-aim',age<2.6)
-    tip.hidden=age<.92||age>=7.92
-    if(!tip.hidden)tip.style.opacity=1-smooth(5.92,7.92,age)
     const fear=.57-.41*smooth(3,8.1,age)
     breath.style.opacity=fear*(.143+.024*Math.sin(7*age))
   }

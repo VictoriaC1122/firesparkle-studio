@@ -1,0 +1,45 @@
+/* pantry_view.gd, including its pencil slip and two-step selection. */
+#modal:has(.pantry){background:#060e10}
+#modal:has(.pantry) #topic{visibility:hidden}
+.pantry{
+  flex:none;margin:auto;width:min(100%,1080px);display:grid;
+  grid-template-columns:minmax(0,43fr) minmax(0,57fr);
+  grid-template-areas:"title dish" "copy dish" "actions dish";
+  grid-template-rows:auto 1fr auto;
+  gap:clamp(12px,3vh,30px) 0;padding-top:8px;
+}
+.pantry-title{grid-area:title;color:var(--gold);border-bottom:1px solid #d8b88470;padding-bottom:1.2em}
+.pantry-title small{font:clamp(14px,1.5vw,19px) var(--serif)}
+.pantry-title h2{color:var(--ink);font-size:clamp(28px,3.5vw,44px);padding-top:.2em}
+.pantry-dish{grid-area:dish;align-self:center;object-fit:contain;width:100%;height:min(575px,75vh,54vw)}
+.pantry-copy{grid-area:copy;white-space:pre-wrap;font:clamp(17px,1.83vw,24px)/1.62 Iansui,var(--serif)}
+.pantry-slip{
+  width:min(96%,383px);color:#3b342e;text-align:center;
+  transform:rotate(-.031rad);margin:0 0 .7em 2%;padding:.45em .6em;
+  background:linear-gradient(to right,transparent 14px,#a4534182 14px 15px,transparent 15px 17px,#a4534151 17px 18px,transparent 18px),
+    linear-gradient(transparent 8px,#795b413c 8px 9px,transparent 9px calc(100% - 9px),#795b413c calc(100% - 9px) calc(100% - 8px),transparent calc(100% - 8px)),#d8caa7;
+  font-size:1.22em;
+}
+.pantry-choices{grid-area:actions;display:grid;gap:clamp(6px,2vh,16px);width:min(100%,416px)}
+.pantry-choices button{font-size:clamp(16px,1.65vw,21px);border-color:var(--line)}
+.pantry-choices button.chosen{border-color:var(--gold);color:#fff2d8;background:#b394661d}
+.pantry-pencil{color:var(--gold)}
+@media (orientation:landscape) and (max-height:620px){
+  .pantry{grid-template-columns:minmax(0,54fr) minmax(0,46fr);row-gap:8px}
+  .pantry-title{padding-bottom:4px}
+  .pantry-title h2{font-size:23px;padding:0}
+  .pantry-slip{font-size:18px;padding-block:4px;margin-bottom:6px}
+  .pantry-copy{font-size:clamp(15px,2.3vw,20px);line-height:1.42}
+  .pantry-choices{gap:5px}
+  .pantry-choices button{padding:.28em .2em}
+  .pantry-dish{height:min(100dvh - 100px,43vw)}
+}
+@media (orientation:portrait){
+  .pantry{width:min(560px,100%);grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "dish" "copy" "actions";grid-template-rows:auto auto auto auto;row-gap:clamp(8px,1.4dvh,18px)}
+  .pantry-title{padding:0 0 4px}
+  .pantry-title h2{font-size:clamp(25px,6.6vw,36px);padding:0}
+  .pantry-dish{height:clamp(120px,100dvh - 405px,min(75vw,510px))}
+  .pantry-copy{font-size:clamp(15px,4.6vw,21px);line-height:1.5}
+  .pantry-choices{width:100%;gap:8px}
+  .pantry-slip{margin-bottom:.4em;padding:.32em .5em}
+}

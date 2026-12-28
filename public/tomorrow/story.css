@@ -26,7 +26,6 @@
 .story-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:36px}
 .story-actions button{min-width:133px;min-height:53px;background:#080c0ce0;border-color:var(--line);font-size:21px;padding:.35em 1em}
 .story-actions .chosen{border-color:var(--gold);color:var(--gold);background:#231f16f7}
-.story-keys{font-size:17px;text-align:center;margin-top:21px;color:#d7c5a4;text-shadow:1px 1px 3px #000}
 @media(max-width:850px),(max-height:660px){
   .story-sheet{padding:0 20px 20px 34px}
   .story-heading{min-height:54px;margin-left:0}
@@ -34,9 +33,6 @@
   .story-body{margin-top:16px}
   .story-actions{gap:8px;margin-top:20px}
   .story-actions button{min-width:100px;min-height:44px;font-size:17px;padding:.3em .65em}
-}
-@media(pointer:coarse),(max-height:580px),(max-width:650px){
-  .story-keys{display:none}
 }
 @media(max-width:650px) and (min-height:481px),(orientation:portrait){
   .story-sheet{padding:0 16px 20px}
@@ -62,3 +58,61 @@
   .story-actions{gap:6px;margin-top:12px}
   .story-actions button{min-width:0;font-size:16px;padding:.25em .75em}
 }
+
+/* Held items are rendered by the chapter itself. Keep the reverse side,
+   enlarged crop, and transcript in the same viewport as the original. */
+#content:has(>.native-page){padding-inline:max(4px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.native-page.reading{width:min(100%,1280px);flex:none;padding:4px 0}
+.native-page .zoomframe{position:relative;max-height:calc(100dvh - 196px);background:#060807}
+.native-page .evidence:not(.zoom){max-height:calc(100dvh - 196px);min-height:0}
+.native-page .evidence.closer{position:absolute;inset:0;height:100%;opacity:0;pointer-events:none}
+.native-page .paper-line{min-height:1.6em;background:#090d0df2;margin:0}
+.native-page .docTools,.computer+.docTools{justify-content:center;padding:9px 0}
+.native-page .docTools button,.computer+.docTools button{font-size:17px;min-width:min(23%,128px);min-height:43px}
+.native-page .paper{margin:auto;width:min(100%,750px);padding:14px 20px}
+.native-page details:not([open]){background:transparent;border-color:transparent;color:var(--ink);box-shadow:none;padding:0;text-align:center}
+.native-page summary{cursor:pointer;padding:8px;font-size:16px;letter-spacing:.12em}
+.native-page details[open] summary{margin-bottom:14px;border-bottom:1px solid #43362640}
+.native-page .paper p{white-space:pre-wrap;font-size:clamp(17px,2.2vh,21px);font-variant-numeric:tabular-nums}
+.computer{background:#f5f6ef;color:#182d3a;font:18px/1.45 var(--sans);border:4px solid #184353}
+.computer .titlebar{padding:9px 12px;background:#173a5b;color:white;font-weight:bold}
+.computer .path,.computer .status,.msn .menuLine{background:#cdd7d1;padding:6px 12px;font-size:15px}
+.computer .status{display:flex;justify-content:space-between;gap:6px}
+.pc-files{padding:10px 16px;color:#235870}
+.pc-files div:first-child{border-bottom:1px solid #7e9296;padding:5px 8px 12px;margin-bottom:12px}
+.pc-files div:last-child{margin:clamp(20px,12vh,144px) 8px 12px}
+.pc-files button{display:block;width:100%;color:#182d3a;background:#dee7e5;border:0;padding:15px 12px;font-size:clamp(17px,2.65vh,22px);margin-bottom:8px}
+.pc-files button::before{content:'';display:inline-block;width:1.25em;height:.85em;margin-right:.6em;background:#e0b765;border-top:4px solid #c5923f}
+.pc-files button:is(:hover,:focus-visible){background:#235870;color:white;outline:none}
+.msn{min-height:0;position:relative}
+.msn .conversation{padding:4px 12px;color:#235870;font-weight:bold;border-bottom:1px solid #57737a}
+.msn .pager{padding-right:78px}
+.msn .msn-close{position:absolute;right:4px;bottom:4px;width:70px}
+@media(max-width:610px),(max-height:570px){
+  .msn .menuLine{display:none}
+  .msn .titlebar{font-size:13px;padding:3px 6px}
+  .msn .conversation{font-size:14px;padding:2px 8px}
+  .msn .pager{padding-right:58px}
+  .msn .pager button{padding-inline:5px}
+  .msn .msn-close{width:49px}
+  .native-page .docTools{gap:6px;padding:6px 0}
+  .native-page .docTools button{font-size:16px;padding:7px 10px}
+  .native-page .paper{padding:10px 16px}
+  .computer .path,.computer .status{font-size:13px;padding:4px 8px}
+  .pc-files{padding:6px}
+  .pc-files div:first-child,.pc-files div:last-child{margin:2px 0 6px;padding-block:3px}
+  .pc-files button{padding:10px 6px}
+}
+@media(max-height:570px) and (orientation:landscape){
+  .native-page .zoomframe,.native-page .evidence:not(.zoom){max-height:calc(100dvh - 120px)}
+  .native-page:has(.paper-line) .zoomframe,.native-page:has(.paper-line) .evidence:not(.zoom){max-height:calc(100dvh - 154px)}
+  .native-page .docTools button{min-height:38px}
+}
+
+/* The tap memory uses the same clean white and centred type as waking. */
+#modal:has(.story-hush){background:#fff}
+#stage:has(.story-hush) #toast{display:none}
+#modal:has(.story-hush) header{display:none}
+#content:has(.story-hush){padding:0;overflow:hidden}
+.story-reader.story-hush{width:100%;height:100%;margin:0;padding:0;display:grid;place-items:center;background:#fff;color:#000;cursor:pointer;outline:none}
+.story-hush .story-words{margin:0;font:clamp(24px,min(2.578125vw,4.583333vh),56px)/1.8 var(--serif);text-align:center}

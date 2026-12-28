@@ -6,7 +6,6 @@
 /* film.gdshader uses smoothstep on squared distance from the centre. */
 #wakeBreath{background:radial-gradient(ellipse 53.1% 58.74% at center,transparent 25.25%,#0707051a 50%,#07070540 60.8%,#07070580 72.93%,#070705bf 83.32%,#070705e6 90.4%,#070705);opacity:0}
 #stage.calm #wakeBreath{display:none}
-#walk.awakening #tutorial{animation:none}
 #walk.awakening:has(#awakening)~#tools,#walk.waking~#tools,
 #walk.before-aim .center,#walk.before-aim #use{visibility:hidden}
 @media(pointer:coarse){

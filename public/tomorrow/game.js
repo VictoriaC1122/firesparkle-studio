@@ -1,10 +1,14 @@
-import {puzzle} from './puzzles.js?v=3d8ab01500861f47'
-import {story} from './story.js?v=3d8ab01500861f47'
-import {awakening,stopAwakening} from './awakening.js?v=3d8ab01500861f47'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=3d8ab01500861f47'
+import {puzzle} from './puzzles.js?v=de307d627408d0be'
+import {story} from './story.js?v=de307d627408d0be'
+import {awakening,stopAwakening} from './awakening.js?v=de307d627408d0be'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=de307d627408d0be'
 
+import {haunt} from './haunt.js?v=de307d627408d0be'
+import {household} from './household.js?v=de307d627408d0be'
+import {scene} from './scene.js?v=de307d627408d0be'
+let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=3d8ab01500861f47'
+const url=path=>path+'?v=de307d627408d0be'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -84,8 +88,8 @@ function image(parent,path,cls,alt){
 }
 let media
 function prepare(){
-  return media??=Promise.all(['world.json','rooms/rooms.json','audio/clips.json'].map(fetchJSON))
-    .then(([w,r,a])=>{data=w;views=r;clips=a;return true})
+  return media??=Promise.all(['world.json','rooms/rooms.json','audio/clips.json','props/writing.json'].map(fetchJSON))
+    .then(([w,r,a,printed])=>{data=w;data.printed=printed;views=r;clips=a;return true})
     .catch(()=>{media=null;return false})
 }
 prepare()
@@ -101,14 +105,29 @@ function unlock(){
   master.gain.value=gainValue()
   if(['suspended','interrupted'].includes(context.state)&&!document.hidden)context.resume().catch(()=>{})
 }
-function play(name,volume=.47,loop=false){
+function play(name,volume=.47,loop=false,settings={},position=null){
   if(!clips?.sounds[name]||!context||(!loop&&quiet))return null
   const ctx=context
   if(!effects.has(name))effects.set(name,fetch(url('audio/'+clips.sounds[name]))
     .then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{effects.delete(name);return null}))
   const node=ctx.createBufferSource(),gain=ctx.createGain()
-  node.loop=loop;node.connect(gain);gain.gain.value=volume;gain.connect(master)
-  const instance={volume,stop(){if(!sources.delete(instance))return;try{node.stop()}catch{}node.disconnect();gain.disconnect()}}
+  const opt=typeof settings==='number'?{pitch:settings,at:position}:settings
+  let source=opt.at,rate=opt.pitch||1
+  const pan=source&&ctx.createStereoPanner?.()
+  node.loop=loop;node.connect(gain)
+  if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master)
+  const instance={volume,mix(level=instance.volume,pitch=rate,at=source){
+    instance.volume=level;rate=pitch;source=at
+    const pose=data?.rig?.pose
+    if(at&&pose){
+      const v=at.map((x,i)=>x-pose.eye[i]),d=Math.max(.001,Math.hypot(...v))
+      level*=Math.min(1,(opt.reach||1.95)/d)
+      if(pan)pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(v[0]*pose.right[0]+v[2]*pose.right[2])/d)),ctx.currentTime,.035)
+    }
+    if(node.playbackRate.value!==pitch)node.playbackRate.value=pitch
+    gain.gain.setTargetAtTime(level,ctx.currentTime,.018)
+  },stop(){if(!sources.delete(instance))return;try{node.stop()}catch{}node.disconnect();gain.disconnect();pan?.disconnect()}}
+  gain.gain.value=0;instance.mix()
   sources.add(instance)
   node.onended=()=>instance.stop()
   effects.get(name).then(buffer=>{
@@ -129,8 +148,8 @@ function ambience(){
   if(!exploring){air?.stop();air=null}
   const running=exploring&&state.room==='bathroom'&&!F.tap
   if(!running){wet?.stop();wet=null}else if(!wet)wet=play('water_near',.22,true)
-  const listening=exploring&&state.room==='parents'&&!F.box
-  if(!listening){tv?.stop();tv=null}else if(!tv)tv=play('listen_tv',.34,true)
+  const listening=exploring&&H?.fx.inside&&!F.box
+  if(!listening){tv?.stop();tv=null}else if(!tv)tv=play('listen_tv',.5,true,{at:[-.43,4.17,2.53],reach:4.6})
   const calling=exploring&&((F.last_memory&&!F.answered)||F.door_echo)
   const ringVolume=state.room==='dining'?.47:.25
   if(!calling||ring?.volume!==ringVolume){ring?.stop();ring=null}
@@ -188,9 +207,7 @@ document.addEventListener('pointerlockchange',()=>{
     captured=true
     reclaim=false
     $('walk').classList.add('captured')
-    $('look-tip').textContent='滑鼠轉頭'
   }else{
-    $('look-tip').textContent=freeLook()?'滑鼠轉頭':'拖曳轉頭'
     $('walk').classList.remove('captured')
     if(captured&&mode==='walk'){
       unlockedAt=performance.now()
@@ -202,16 +219,43 @@ document.addEventListener('pointerlockchange',()=>{
 })
 // Some browsers require a fresh click after a cutscene or Esc.
 $('world').addEventListener('click',e=>{if(e.pointerType!=='touch')followMouse()})
+let heldKey='',keyTime=0
+function showKey(id='',time=-1){
+  const picture=$('held-key')
+  heldKey=id;keyTime=time
+  picture.hidden=!id
+  if(!id)return
+  picture.src=url('props/key-'+(id==='laundry_key'?'laundry':'spring')+'.png')
+  picture.alt=id==='laundry_key'?'衣箱':'春日'
+  play('click',.158,false,.86)
+}
 function show(next){
-  if(next!=='walk'){promptVoice?.stop();promptVoice=null}
+  if(next!=='walk'){showKey();promptVoice?.stop();promptVoice=null}
   say('')
   if(next!=='modal')parents.length=0
+  if(next==='home'||next==='end')reply=null
   if(mode==='walk'&&next!=='walk'){
-    $('tutorial').hidden=true
+    H?.pause();D?.stop()
     releaseMouse();save();walker?.stop();target=null
     $('use').hidden=true
   }
   mode=next
+  cancelAnimationFrame(reader)
+  if(next==='home'||next==='end'){H?.stop();D?.stop()}
+  if(next==='modal'&&H){
+    let last=performance.now()
+    const follow=t=>{
+      if(mode!=='modal')return
+      if(!document.hidden&&!parents.length){
+        const dt=Math.min(.1,(t-last)/1000),el=$('content')
+        if(el.querySelector('.reading,.story-reader,.mrp-cctv,.msgdesk,.computer')){
+          H.read(dt,!!el.querySelector('.mrp-cctv'));listen(dt)
+        }else if(el.querySelector('.watch-page'))listen(dt)
+      }
+      last=t;reader=requestAnimationFrame(follow)
+    }
+    reader=requestAnimationFrame(follow)
+  }
   for(const id of ['home','play','modal','end'])$(id).hidden=id!==(next==='walk'?'play':next)
   if(next==='walk'){
     $('room').textContent=locationName()
@@ -220,7 +264,6 @@ function show(next){
     updateCrouch()
     $('lamp').hidden=!F.flashlight
     $('lamp').setAttribute('aria-pressed',String(state.lamp))
-    $('look-tip').textContent=freeLook()?'滑鼠轉頭':'拖曳轉頭'
     // WebKit requires a request on the actual click/key, before a frame or await.
     if($('loading').hidden)followMouse()
   }
@@ -268,7 +311,7 @@ function title(){
   $('resume').hidden=!resume
   $('resume').textContent=resume?'上次停在　'+locationName():''
   if(resume){$('start').textContent='繼續遊戲';$('new').hidden=false}
-  else{$('start').textContent=F.done?'再玩一次':'進入公寓';$('new').hidden=true}
+  else{$('start').textContent=F.done?'再玩一次':'開始遊戲';$('new').hidden=true}
   show('home')
 }
 title()
@@ -276,14 +319,10 @@ function help(){
   const p=panel('玩法')
   p.classList.add('help')
   add(p,'small','明日　／　第一章　為妳')
-  add(p,'h3','在公寓裡尋找明日')
-  add(p,'p','走近物品，讓畫面中央的白點對準它。看見名稱時，點一下就能調查。別忘了低頭看看。')
   const keys=add(p,'dl',null,'controls')
-  for(const [key,desc] of [['左手推搖桿','走動'],['右手拖曳','轉頭、抬頭或低頭'],['右下按鈕','調查對準的物品'],['右上暫停','地圖、提示與設定'],['WASD','移動'],['Shift','按住快走'],['C','蹲下或站起來'],['滑鼠或 ← →','轉頭'],['Page Up / Down','抬頭、低頭'],['E 或滑鼠左鍵','調查或收起文件'],['F','開關手電筒'],['M ／ H','地圖 ／ 提示'],['Esc','暫停或返回'],['← → ／ R','翻閱上一頁或下一頁 ／ 重聽']]){
+  for(const [key,desc] of [['左手推搖桿','走動'],['右手拖曳','轉頭、抬頭或低頭'],['右下按鈕','調查對準的物品'],['右上暫停','地圖與設定'],['WASD','移動'],['Shift','按住快走'],['C','蹲下或站起來'],['滑鼠或 ← →','轉頭'],['Page Up / Down','抬頭、低頭'],['E 或滑鼠左鍵','調查或收起文件'],['F','開關手電筒'],['M','地圖'],['Esc','暫停或返回'],['← → ／ R','翻閱上一頁或下一頁 ／ 重聽']]){
     add(keys,'dt',key);add(keys,'dd',desc)
   }
-  add(p,'p','在玄關拿起平面圖後可查看地圖。暫停選單裡能重讀文件。進度會自動存在這個瀏覽器。')
-  if(fine.matches)add(p,'p','進門時面向大門，按 S 後退就能走進屋內。用 E 或左鍵開門，就能直接走出去。若瀏覽器無法鎖定游標，把滑鼠移到畫面左右邊緣可持續轉身。')
   add(p,'small','含家庭暴力、性暴力相關對話，部分場景有突發聲響與閃光。可隨時關閉聲音。')
 }
 $('help').onclick=help
@@ -332,11 +371,17 @@ function pauseMenu(){
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
   button(row,'繼續',back,'trip')
-  button(row,'地圖',()=>map()).id='map'
-  button(row,'提示',hint).id='hint'
+  if(F.map_found)button(row,'地圖',()=>map()).id='map'
   button(row,'玩法',()=>child(help))
   button(row,'回標題',()=>{save();title()})
   settingsPanel(p)
+  if(F.laundry_key||F.spring_key){
+    add(p,'h4','隨身物品')
+    const keys=add(p,'div',null,'files')
+    for(const [key,label] of [['laundry_key','銅鑰匙'],['spring_key','小鑰匙']]){
+      if(F[key])button(keys,label,()=>{back();showKey(key,2.3)})
+    }
+  }
   const notes=Object.keys(F).filter(k=>F[k]&&(k==='mingri_laptop'||data.docs[docID(k)]))
   if(notes.length){
     add(p,'h4','調查紀錄　'+notes.length)
@@ -346,7 +391,7 @@ function pauseMenu(){
       button(files,label,()=>child(()=>id==='mingri_laptop'?messages():read(id,true)))
     }
   }
-  const memories={bell:F.bell,water:F.tap,cloth:F.floor_seen,mother_coat:F.recorder_seen,skirt:F.skirt,table:F.last_memory,call:F.answered}
+  const memories={bell:F.bell,water:F.tap,cloth:F.floor_seen,mother_coat:F.recorder_seen,[F.answered?'skirt_answered':'skirt']:F.skirt,table:F.last_memory,call:F.answered}
   if(Object.values(memories).some(Boolean)){
     add(p,'h4','回想')
     const files=add(p,'div',null,'files')
@@ -355,19 +400,6 @@ function pauseMenu(){
 }
 $('menu').onclick=pauseMenu
 
-// Same order and predicates as foyer_story.hint and game.can_confront.
-function next(){
-  if(F.door_echo)return ['dining','電話又響了。']
-  if(F.answered)return ['foyer','剛才敲門的……還在玄關嗎？']
-  if(F.last_memory)return ['dining','餐桌旁的電話在響。']
-  if(!F.flashlight)return ['foyer','玄關鞋櫃上有支手電筒。']
-  if(!F.diary)return ['living',F.push?'矮櫃後面掉出來一張紙。':F.photo?'相框背後寫著，不要再推這座矮櫃。':'客廳的相框裡有四個人。']
-  if(!F.letter)return ['dining','餐桌那疊書底下露出半截信封。']
-  if(!F.cache)return ['landing',F.damaged?'再打開一次監視器。':'樓梯旁的監視器，能看到誰拿過信嗎？']
-  if(!F.registered_log)return !F.laundry_key?['laundry','三樓洗衣陽台，灰外衣的口袋裡有把鑰匙。']:['parents','父母房的衣箱裡，還有代收掛號的存根。']
-  if(!F.photo&&!F.family_photo)return ['parents','衣箱裡那張合照，誰把手壓在信上？']
-  return ['dining','回餐桌看看，那天有誰在場？']
-}
 function ready(){
   return F.diary&&F.letter&&F.cache&&F.registered_log&&(F.family_photo||F.photo)
 }
@@ -377,29 +409,16 @@ function locationName(){
   if(state.view==='down'||state.transit==='exit')return '一樓　出口'
   return state.transit==='stairs'?'樓梯間':state.transit==='passage'?'二樓　走道':floorName(state.room)
 }
-function clue(parent){
-  const [id,tip]=next()
-  add(parent,'small',floorName(id))
-  add(parent,'h3',tip)
-  if(F.map_found)button(parent,'查看平面圖',()=>map(+upper.includes(id),true),'trip')
-}
-function hint(){
-  const p=panel('調查方向')
-  p.classList.add('hint-card')
-  clue(p)
-}
-// Layout comes from the paper on the shoe cabinet in the desktop game.
-function map(level,guide=false){
-  if(!F.map_found){say('有沒有這裡的平面圖？');return}
+function map(level){
+  if(!F.map_found)return
   const {foot:[x,y,z],yaw}=walker.pose()
   const here=+(y>=1.5)
   if(!Number.isInteger(level))level=here
-  const [goal,tip]=next(),destination=+upper.includes(goal)
   const root=panel('公寓平面圖')
   root.classList.add('map-sheet')
   const tabs=add(root,'div',null,'map-tabs')
   for(const [i,label] of ['二樓','三樓'].entries()){
-    const b=button(tabs,label,()=>map(i,guide),i===here?'here':'')
+    const b=button(tabs,label,()=>map(i),i===here?'here':'')
     if(i===here)b.setAttribute('aria-current','location')
     b.setAttribute('aria-pressed',String(i===level))
   }
@@ -410,8 +429,6 @@ function map(level,guide=false){
   ctx.scale(2.2,2.2);ctx.translate(-14,14)
   const paper='#e3d7bb',ink='#4a3d30'
   const sheet=data.plans[level]
-  const area=({foyer:'entrance',dining:'living',landing:'stairs',hall:'landing',spring:'sister',laundry:'utility'})[goal]||goal
-  const key=guide?(level===destination?area:'stairs'):null
   function stroke(x,y,u,v,color=ink,width=1.65){
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
   }
@@ -420,10 +437,9 @@ function map(level,guide=false){
     ctx.beginPath()
     for(const pt of path)ctx.lineTo(...pt)
     ctx.closePath()
-    if(id===key){ctx.fillStyle='#a937273b';ctx.fill()}
     ctx.lineWidth=1.8;ctx.strokeStyle=ink;ctx.stroke()
     const words=({sister:'春日房',mingri:'明日房',parents:'父母房',stairs:'樓梯',living:'客餐廳'})[id]||label
-    ctx.fillStyle=id===key?'#8f2c26':ink
+    ctx.fillStyle=ink
     ctx.font='18px Iansui, GenRyu, serif'
     words.split('\n').forEach((t,i,a)=>ctx.fillText(t,at[0],at[1]+(i-(a.length-1)/2)*21))
   }
@@ -444,45 +460,12 @@ function map(level,guide=false){
   }
   const legend=add(root,'div',null,'legend')
   add(legend,'small','目前位置　'+locationName())
-  if(guide){
-    add(legend,'p',floorName(goal)+'　／　'+tip)
-    if(level!==destination)add(legend,'small',destination?'從樓梯上三樓':'從樓梯下二樓')
-  }else add(legend,'p',outside?'公寓外的公共樓梯未標在圖上。':level===here?'紅色箭頭是你面向的方向。':'你在'+(here?'三樓':'二樓')+'，可切回查看位置。')
-  const toggle=button(legend,guide?'隱藏線索':'標示線索',()=>map(level,!guide),'map-toggle trip')
-  toggle.setAttribute('aria-pressed',String(guide))
   if(F.laundry_key||F.spring_key)add(legend,'small',('隨身　'+(F.laundry_key?'衣箱鑰匙　':'')+(F.spring_key?'春日房鑰匙':'')))
 }
 
 function enterRoom(id){
   if(id===state.room)return
-  if(id==='parents'){
-    if(F.entered&&!F.occupied){F.occupied=true;play('return_springs');play('return_lung',.26)}
-    else play('creak',.32)
-  }
-  if(id==='hall'&&!F.steps){F.steps=true;play('horror_hall_steps',.49)}
-  if(id==='bathroom'&&F.tap)play('horror_return_drips',.4)
-  if(id==='landing'&&F.cache&&!F.echo){F.echo=true;play('return_knock',.33)}
   state.room=id;state.view=id;save();ambience()
-}
-function foundBed(){
-  if(!F.entered&&!F.occupied)mark('entered')
-}
-function label(key){
-  if(key==='child_alone'||key==='child_pair')return !F[key+'_near']?'蹲下來':key==='child_alone'?'看著她':'看她們玩'
-  if(data.notes[key])return data.notes[key][0]
-  if(key==='table')return F.door_echo?'把椅子拉出來':F.last_memory?'重看桌上的信紙':ready()?'攤開餐桌上的信紙':'摸餐桌上的紙'
-  if(key==='phone')return F.door_echo?'接最後一通電話':F.last_memory?(F.answered?'再聽一次':'接電話'):'拿起聽筒'
-  if(key==='cloth'&&F.cloth)return '翻開布巾的破角'
-  if(key==='mingri_bag'&&F.mingri_bag&&!F.seam_ripper)return '查看針線包'
-  if(key==='mother_coat'&&F.laundry_key)return '把灰外衣的袖口貼近耳邊'
-  if(key==='today')return '看日曆'
-  if(key==='mother_coat'&&F.mother_coat&&!F.laundry_key)return '摸口袋'
-  if(key==='diary'&&F.diary)return '重讀日記'
-  if(key==='tap'&&F.tap)return '水龍頭'
-  if(key==='monitor'&&F.damaged)return F.cache?'重看錄影':'重開螢幕'
-  if(key==='box')return F.box?'打開衣箱':F.laundry_key?'用銅鑰匙開鎖':'衣箱'
-  if(key==='lining'&&F.lining)return F.spring_key?'查看夾層':'拿起小鑰匙'
-  return ({figure:'靠近',wardrobe:'衣櫃',spring:'春日房門',seated:'靠近椅背'})[key]||names[key]
 }
 // The lobby below the stairs folds back to the foyer automatically.
 function turnBack(){
@@ -503,68 +486,50 @@ function advanceTransition(dt){
   state.room=state.view='foyer'
   walker.enter(spawn())
   mark('loop');play('horror_entry_latch',.79)
-  if(first)state.panic=0
+  H.turnBack(first)
 }
-function startle(id){
-  if(F['reacted_'+id])return
-  if(id!=='feet'&&state.panic<11.41){state.pendingShadow=id;return}
-  mark('reacted_'+id)
-  const feet=id==='feet',words=feet?'我可不敢碰。':'誰在那裡？'
-  play('gasp2',.3);say(words)
-  const owner=state
-  setTimeout(()=>{
-    if(owner===state&&mode==='walk'&&!$('toast').hidden&&$('toast').textContent===words)play(feet?'no_touch':'who_there',.5)
-  },460)
-}
-function doorEcho(){
-  mark('door_echo');play('cloth_shift',.35);ambience();walker.update()
+const veil=$('veil')
+function effectsFrame(fx){
+  document.querySelector('#walk .center').style.opacity=String(fx.dot)
+  if((!!tv)!==(!!fx.inside&&!F.box))ambience()
+  const darkness=Math.max(fx.closure,fx.blink)
+  veil.style.opacity=String(reduced?Math.min(.16,darkness):darkness)
+  const squeeze=Math.max(fx.squeeze,fx.fear*.35)
+  $('world').style.filter=squeeze>.035&&!reduced?'brightness('+(1-squeeze*.35)+') saturate('+(1-squeeze*.4)+')':''
+  if(air)air.mix(.2*(1-fx.quiet))
+  for(const sound of sources)if(sound!==air)sound.mix()
 }
 function look(pos,front,seen){
   if(mode!=='walk')return
   const room=seen.room
   const [x,y,z]=pos
   if(y< -2.89&&z>7.43&&z<8.05&&x>.241)turnBack()
-  function watching(a,b,c,reach,angle){
-    const dx=a-x,dy=b-y-(F.crouch?.746:1.568),dz=c-z
-    const d=Math.hypot(dx,dy,dz)
-    return d<reach&&(front[0]*dx+front[1]*dy+front[2]*dz)>d*angle
-  }
-  if(F.loop&&!F.again&&y>2.9&&z> -2.978){mark('again');play('return',.446)}
-  if(F.loop&&!F.chair&&!F.diary&&y>=0&&y<.48&&z>3.4&&z<5.92&&x<.8&&watching(-3.141,1.224,5.011,4.5,.738)){
-    if(!F.sat){mark('sat');startle('figure');state.seated=1.24}
-    if(!state.seated){mark('chair');play('floor_creak',.63);walker.update()}
-  }
-  if(F.answered&&!F.door_echo){
-    const distance=Math.hypot(x+.018,y-.012,z-7.012)
-    if(distance<1.29||watching(-.018,1.312,7.012,4.6,.8))startle('last')
-    if(distance<.86)doorEcho()
-  }
-  if(seen.target==='feet')startle('feet')
   state.transit=['stairs','passage','outside','exit'].includes(room)?room:''
   if(state.transit){
     $('room').textContent=locationName()
   }else{
     enterRoom(room)
-    if(seen.seesBed)foundBed()
     $('room').textContent=floorName(room)
   }
-  target=transition||F.door_echo&&seen.target==='figure'?null:seen.target
+  const {eye}=data.rig.pose
+  probeNote=!seen.target?data.rig.probe(eye,front):''
+  target=transition||H.blocked()?null:seen.target||(probeNote?'inspect':null)
   const use=$('use')
-  use.hidden=!target
-  use.disabled=!target
-  if(target){
-    if(use.dataset.use!==target)use.dataset.use=target
-    const title=label(target)
-    if(use.textContent!==title){use.textContent=title;use.setAttribute('aria-label',title)}
-  }else delete use.dataset.use
+  // A constant touch control, without contextual text, markers or directions.
+  use.hidden=false
+  use.disabled=false
+  if(target){if(use.dataset.use!==target)use.dataset.use=target}
+  else delete use.dataset.use
+  if(!use.textContent)use.textContent='調查'
   const now=performance.now()
   if(now-lastSaved>1800){lastSaved=now;save()}
 }
 function inspect(){
-  if(mode==='walk'&&!transition&&!state.waterDelay&&!$('walk').classList.contains('waking')&&target&&!$('use').hidden){
+  if(mode==='walk'&&!transition&&!H.blocked()&&!actionWait&&!state.waterDelay&&!$('walk').classList.contains('waking')&&target&&!$('use').hidden){
     const id=target
+    if((id==='inspect'||data.notes[id])&&H.reacting())return
+    if(id==='entry'&&H.fx.opacity.last){H.ask('last');return}
     target=null
-    $('use').hidden=true
     use(id)
     walker.update()
   }
@@ -575,13 +540,17 @@ function updateCrouch(){
 }
 function posture(id=null){
   if(mode!=='walk'||transition||$('walk').classList.contains('waking'))return
+  if(!id&&!F.crouch&&['child_alone','child_pair'].includes(target)){
+    if(!F[target+'_near']){use(target);return}
+    id=target
+  }
   kneeling=id
   F.crouch=!!id||!F.crouch
   updateCrouch();walker.update();save()
 }
 $('crouch').onclick=()=>posture()
 function toggleLamp(){
-  if(!F.flashlight){say('得找支手電筒。');return}
+  if(!F.flashlight)return
   state.lamp=!state.lamp
   $('lamp').setAttribute('aria-pressed',String(state.lamp))
   walker?.update();play('click');save()
@@ -601,29 +570,9 @@ function fallback(network=false){
 }
 function advanceSmoke(dt){
   if(document.hidden||mode!=='walk')return state.smoke||0
-  advanceTransition(dt)
-  if(Number.isFinite(state.panic)){
-    const t=state.panic
-    state.panic+=dt
-    if(t<2.6&&state.panic>=2.6)play('return_knock',.7)
-    if(t<5.75&&state.panic>=5.75)play('drag',.56)
-    if(state.panic>=12.43){
-      delete state.panic
-      if(state.pendingShadow){startle(state.pendingShadow);delete state.pendingShadow}
-      mark('steady')
-    }
-  }
-  if(state.seated>0){
-    state.seated=Math.max(0,state.seated-dt)
-    if(!state.seated)walker.update()
-  }
-  for(const id of ['child_alone','child_pair']){
-    if(F[id+'_answer']&&!F[id+'_seen']){
-      const k=id+'_timer'
-      state[k]=(state[k]||0)+dt
-      if(state[k]>3.82){delete state[k];mark(id+'_seen');play('gasp2',.3);walker.update()}
-    }
-  }
+  advanceTransition(dt);listen(dt)
+  if(keyTime>0&&(keyTime-=dt)<=0)showKey()
+  actionWait=Math.max(0,actionWait-dt)
   if(state.waterDelay>0&&!document.hidden){
     state.waterDelay-=dt
     if(state.waterDelay<=0){delete state.waterDelay;memory('water')}
@@ -636,14 +585,13 @@ function advanceSmoke(dt){
 async function startWalk(){
   if(!walker){
     try{
-      walker=await roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,kneel:()=>kneeling,blocked:()=>!!transition||state.waterDelay>0,freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
+      walker=await roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,kneel:()=>kneeling,target:()=>target,effects:effectsFrame,blocked:()=>!!transition||state.waterDelay>0||H.blocked(),freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
         lost:()=>{lost=true;fallback()},
-        step:h=>play(h<-.01||h>.01&&h<2.99?'stair2':h>=2.99?'floor_creak':'tile2',.24)})
+        step:pose=>H.step(pose)})
     }catch(e){console.warn(e.message);fallback(true);return false}
     if(!walker){fallback();return false}
   }
   state.view=state.room
-  $('tutorial').hidden=true
   const intro=!state.begun||Number.isFinite(state.opening)
   if(!state.begun)state.opening=0
   show('walk')
@@ -651,76 +599,196 @@ async function startWalk(){
   return true
 }
 
-const documentPhotos=['love_letter','penguin','newspaper','letter','photo','cloth','warning','commute','rental','breakfast','family_photo','registered_log','diary']
-function docID(key){return key==='letter'?'notice':key==='news'?'fire_report':key}
-function read(key,revisit=false){
-  const id=docID(key)
-  const first=!F[key]
-  const [heading,text]=data.docs[id]
-  const after=()=>{
-    if(key==='sister_desk')say('表格下壓著一角藍格紙。')
-    if(first&&key==='diary')play('paper',.5)
+const documentPhotos=['love_letter','penguin','newspaper','letter','photo','cloth','warning',
+  'commute','rental','breakfast','family_photo','registered_log','diary','sister_desk',
+  'mothers_letter','service_crosscheck','appliance_plate','service_receipt','fridge',
+  'news','service_history','index','application']
+function docID(key){return key==='letter'?'notice':key}
 
-    if(first&&key==='news'){
-      say(data.fire[0][0]);play('horror_screen_fault',.3)
-      if(!reduced)$('play').animate([{filter:'brightness(.28)'},{filter:'brightness(1)'}],630)
+// The transcription follows what was drawn on each sheet in the game.
+// Inventory summaries can disclose things not visible on the current side.
+function printedText(id,turned){
+  const sheets=data.printed,rows=sheets[id]
+  switch(id){
+    case 'family_photo':return ''
+    case 'photo':{
+      const [group,owner,...words]=sheets.rabbit
+      return turned?[data.photoBack,'',group+'　'+owner,...words].join('\n'):''
     }
+    case 'letter':return [...rows.slice(0,17),rows.slice(17).join(''),'',...(turned?sheets.reverse:sheets.envelope)].join('\n')
+    case 'warning':return [...rows,'',...sheets.warning2].join('\n')
+    case 'breakfast':{
+      const lines=rows.slice(0,3)
+      for(let i=3;i<=18;i+=3)lines.push(rows.slice(i,i+3).join('　'))
+      return lines.concat(rows.slice(21)).join('\n')
+    }
+    case 'registered_log':{
+      // The addressee and follow-up lines are blank on the actual slip.
+      const fields=[rows[9],rows[10],'',rows[11],rows[12],'']
+      return [rows.slice(0,3).join('　'),...fields.map((v,i)=>rows[3+i]+'　'+v),...rows.slice(13)].join('\n')
+    }
+    case 'commute':{
+      const days=rows.slice(5,10),hours=rows.slice(10,19),end=19+sheets.classes.length*3
+      const lines=rows.slice(0,5)
+      for(const [i,[day,period,count]] of sheets.classes.entries()){
+        const start=19+3*i
+        lines.push(days[day-1]+'　'+hours[period]+' ～ '+hours[period+count-1],rows.slice(start,start+3).join('　'))
+      }
+      lines.push(hours[4],...rows.slice(end,end+2))
+      for(const [i,day] of [0,2,4].entries())lines.push(days[day]+'　'+rows[end+2+i])
+      return lines.concat(rows.slice(end+5)).join('\n')
+    }
+    case 'news':return [rows[7]+'　'+rows[8],rows[9],'',rows[10]].join('\n')
+    case 'service_history':{
+      const lines=[rows[0]]
+      for(let i=7;i<rows.length;i+=2)lines.push(rows[i]+'　'+rows[i+1])
+      return lines.join('\n')
+    }
+    case 'application':case 'index':return rows.slice(7).join('\n')
+    default:return rows?rows.join('\n'):data.docs[docID(id)].join('\n\n')
   }
-  if(first&&key==='news')play('listen_cough',.39)
-  play('paper',.32)
+}
+
+// HUD investigate screens use the current selection, while E on a held
+// photograph turns it, and E on a held document puts it down.
+function investigateKeys(el,active,reading=false){
+  const options=()=>Array.from(el.querySelectorAll('button:not(:disabled)'))
+  const select=b=>b?.focus({preventScroll:true})
+  select(active)
+  function key(e){
+    if(!el.isConnected||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+    const prev=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)
+    const next=['ArrowRight','ArrowDown','KeyD','KeyS'].includes(e.code)
+    const accept=['Enter','NumpadEnter','Space'].includes(e.code)||!reading&&e.code==='KeyE'
+    if(!prev&&!next&&!accept)return
+    if(accept&&e.target.closest?.('button,summary')&&e.code!=='KeyE')return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if(e.repeat)return
+    const buttons=options()
+    let at=buttons.indexOf(document.activeElement)
+    if(at<0)at=Math.max(0,buttons.indexOf(active))
+    if(accept)buttons[at]?.click()
+    else select(buttons[(at+(prev?-1:1)+buttons.length)%buttons.length])
+  }
+  window.addEventListener('keydown',key,true)
+  return ()=>window.removeEventListener('keydown',key,true)
+}
+
+function folder(id,open){
+  play('click',.141,false,1.17,data.points[id==='study'?'news':'sister_computer'])
+  const [title,,,,path,local,lang,header,first,second,count]=data.printed[id]
+  const p=panel(title)
+  p.classList.add('reading')
+  const screen=add(p,'div',null,'computer')
+  add(screen,'div',title,'titlebar')
+  add(screen,'div',path,'path')
+  const files=add(screen,'div',null,'pc-files')
+  add(files,'div',header)
+  button(files,first,open[0],'trip')
+  button(files,second,open[1],'trip')
+  add(files,'div',count)
+  const status=add(screen,'div',null,'status')
+  add(status,'span',local);add(status,'span',lang)
+  button(add(p,'div',null,'docTools'),'關閉',back)
+  dispose=investigateKeys(p,files.querySelector('button'))
+}
+function computer(){
+  folder('study',[()=>read('news'),()=>read('service_history')])
+}
+function guest(id=''){
+  if(id)read(id)
+  else folder('guest',[()=>guest('index'),()=>guest('application')])
+}
+
+function read(key,revisit=false){
+  if(key==='cache'){
+    // Do not substitute the inventory's guess at who opened the door.
+    dispose=puzzle('cctv',popup('十一月十九日'),{data,url,say,seenLens:()=>true,sound:name=>play(name,.29),done:back})
+    return
+  }
+  if(key==='fire_report')key='news'
+  const first=!F[key]
+  const news=key==='news',guestFile=key==='index'||key==='application'
+  const screen=news||guestFile||key==='service_history'
+  const photo=key==='photo'||key==='family_photo'
+  const press=key==='newspaper'
+  const heading=screen?data.printed[key][0]:names[key]||data.docs[docID(key)][0]
+  let elapsed=0,last,ticket,turned=false
+  const after=()=>{
+    if(revisit)return
+    if(key==='sister_desk')say('表格下壓著一角藍格紙。')
+    if(key==='diary'&&!F.paper_noise){
+      mark('paper_noise');play('paper',.501,false,.66,data.points.table);H.afterDiary()
+    }
+    if(press)finishCaption()
+    if(news&&!F.fault)H.afterNews()
+  }
+  if(screen){
+    if(news&&first&&!revisit)play('click',.398)
+    play('click',.141,false,1.17,data.points[guestFile?'sister_computer':'news'])
+  }else play('paper',['letter','photo','cloth','warning','fridge','month','diary'].includes(key)?.398:.355)
   if(!revisit){
-    mark(key)
+    if(key==='sister_desk'){F.scrap_found=true;F.sister_trace_matched=true}
+    if(key==='diary')F.fragments=true
+    if(key==='application')mark('scrap_found')
+    else if(!guestFile)mark(key)
   }
-  const el=add(popup('調查',after),'article',null,'reading')
-  if(key==='newspaper'){
-    let elapsed=0,last=performance.now(),ticket
-    const line=add(el,'div','','paper-line')
-    function beat(now){
-      if(!document.hidden)elapsed+=Math.min(.15,(now-last)/1000)
-      last=now
-      const t=elapsed-4.75,first=data.paper[0][1]
-      line.textContent=t<0||t>=first+data.paper[1][1]?'':data.paper[t<first?0:1][0]
-      if(t<first+data.paper[1][1])ticket=requestAnimationFrame(beat)
-    }
-    ticket=requestAnimationFrame(beat)
-    dispose=()=>cancelAnimationFrame(ticket)
-  }
+  const el=add(popup(screen?heading:'調查',after),'article',null,'reading native-page')
+  let holder,pic,closeup,caption,zoomButton,active
   if(documentPhotos.includes(key)){
-    const holder=add(el,'div',null,'zoomframe')
-    const pic=image(holder,'props/'+key+'.jpg','evidence',heading)
-    const tools=add(el,'div',null,'docTools')
-    let reverse=false
-    if(key==='photo'||key==='family_photo'){
-      const cabinet=key==='photo'
-      const flip=button(tools,cabinet?'翻看背面':'細看袖口',()=>{
-        if(pic.classList.contains('zoom'))zoomAt(.5,.5)
-        pic.src=url('props/'+(cabinet?'frame-back':'sleeve')+'.jpg')
-        if(cabinet){
-          if(!F.back)mark('back')
-          play('floor_creak',.16)
-          page.querySelector('p').textContent=data.photoBack+'\n\n企管三甲　明日\n下次換我站中間！\n考完帶牠去海邊拍照。'
-        }
-        flip.remove()
-      })
-      flip.dataset.flip='true'
+    holder=add(el,'div',null,'zoomframe')
+    pic=image(holder,'props/'+key+'.jpg','evidence',heading)
+    if(!reduced&&(press||key==='photo')){
+      closeup=image(holder,'props/'+key+'-detail.jpg','evidence closer','')
+      closeup.setAttribute('aria-hidden','true')
     }
-    if(key==='letter'){
-      const flip=button(tools,'翻到背面',()=>{
-        reverse=!reverse
-        pic.src=url(reverse?'props/reverse.jpg':'props/letter.jpg')
-        flip.textContent=reverse?'翻回正面':'翻到背面'
-        play('paper')
-      })
+    if(press){
+      caption=add(el,'div','','paper-line')
+      caption.setAttribute('role','status')
     }
-    const zoomButton=button(tools,'放大原件',()=>zoomAt(.5,.5))
-    function zoomAt(x,y){
-      const zoom=pic.classList.toggle('zoom')
-      el.classList.toggle('zoomed',zoom)
-      zoomButton.textContent=zoom?'縮小':'放大原件'
-      zoomButton.setAttribute('aria-pressed',String(zoom))
-      holder.scrollLeft=zoom?x*pic.offsetWidth-holder.clientWidth/2:0
-      holder.scrollTop=zoom?y*pic.offsetHeight-holder.clientHeight/2:0
+    if(closeup||caption){
+      last=performance.now()
+      ticket=requestAnimationFrame(tick)
     }
+  }
+  const tools=add(el,'div',null,'docTools')
+  if(photo){
+    const cabinet=key==='photo'
+    const flip=button(tools,cabinet?'翻看背面':'細看袖口',()=>{
+      cancelAnimationFrame(ticket)
+      closeup?.remove();closeup=null
+      if(pic.classList.contains('zoom'))zoomAt(.5,.5)
+      turned=true
+      pic.src=url('props/'+(cabinet?'frame-back':'sleeve')+'.jpg')
+      if(cabinet){
+        if(!F.back)mark('back')
+        play('floor_creak',.158,false,1.29,data.points.photo)
+        transcript()
+      }
+      flip.remove()
+      putDown.focus({preventScroll:true})
+    })
+    flip.dataset.flip='true'
+    active=flip
+  }
+  if(key==='letter'){
+    const flip=button(tools,'翻到背面',()=>{
+      turned=!turned
+      pic.src=url(turned?'props/reverse.jpg':'props/letter.jpg')
+      flip.textContent=turned?'翻回正面':'翻到背面'
+      play('paper',.224)
+      transcript()
+    })
+  }
+  if(news){
+    if(revisit)button(tools,'維修紀錄',()=>child(()=>read('service_history',true)))
+    else button(tools,'我的電腦',()=>{after();computer()})
+  }else if(screen&&!revisit){
+    active=button(tools,'返回',guestFile?()=>guest():computer)
+  }
+  if(pic){
+    zoomButton=button(tools,'放大原件',()=>zoomAt(.5,.5))
     pic.onclick=e=>{
       const box=pic.getBoundingClientRect()
       const scale=Math.min(box.width/pic.naturalWidth,box.height/pic.naturalHeight)
@@ -728,17 +796,52 @@ function read(key,revisit=false){
         .5+(e.clientY-box.top-box.height/2)/(pic.naturalHeight*scale))
     }
   }
-  const page=add(el,'div',null,'paper')
-  page.onclick=e=>{
-    if(!fine.matches||window.getSelection()?.toString())return
-    if(e.detail>0)back()
+  const putDown=button(tools,news?'離開':screen?'關閉':'放下',back)
+  if(news)tools.prepend(putDown)
+  const page=add(el,pic?'details':'div',null,'paper')
+  if(['diary','fridge','warning','photo','love_letter','mothers_letter','cloth'].includes(key))page.classList.add('hand')
+  if(pic)add(page,'summary',news?'火警報導　文字版':'查看文字')
+  const body=add(page,'p')
+  function transcript(){
+    const text=printedText(key,turned)
+    page.hidden=!text
+    body.textContent=text
+    if(key==='cloth')page.open=true
   }
-  if(['diary','fridge','warning','photo','love_letter','mothers_letter'].includes(key))page.classList.add('hand')
-  add(page,'h3',heading)
-  add(page,'p',text)
-  const tools=add(el,'div',null,'docTools')
-  if(key==='news'||key==='fire_report')button(tools,'維修紀錄',()=>child(()=>read('service_history')))
-  button(tools,'放下',back)
+  transcript()
+  const release=investigateKeys(el,active||putDown,!screen||news)
+  dispose=()=>{cancelAnimationFrame(ticket);release()}
+
+  function zoomAt(x,y){
+    const zoom=pic.classList.toggle('zoom')
+    el.classList.toggle('zoomed',zoom)
+    if(closeup){closeup.remove();closeup=null}
+    zoomButton.textContent=zoom?'縮小':'放大原件'
+    zoomButton.setAttribute('aria-pressed',String(zoom))
+    holder.scrollLeft=zoom?x*pic.offsetWidth-holder.clientWidth/2:0
+    holder.scrollTop=zoom?y*pic.offsetHeight-holder.clientHeight/2:0
+  }
+  function tick(now){
+    if(!document.hidden)elapsed+=Math.min(.15,(now-last)/1000)
+    last=now
+    const [start,near,leave,end]=press?[3.65,5.15,12.35,13.65]:[3.7,4.56,9.27,10.11]
+    if(closeup){
+      const x=Math.max(0,Math.min(1,(elapsed-start)/(near-start),(end-elapsed)/(end-leave)))
+      closeup.style.opacity=x*x*(3-2*x)
+    }
+    if(caption){
+      const t=elapsed-4.75,[[a,aa],[b,bb]]=data.paper
+      const line=t<0||t>=aa+bb?'':t<aa?a:b
+      if(line!==caption.textContent)caption.textContent=line
+    }
+    if(elapsed<end)ticket=requestAnimationFrame(tick)
+  }
+  function finishCaption(){
+    const [[a,aa],[b,bb]]=data.paper
+    const t=elapsed-4.75
+    const lines=t<aa?[[a,aa-Math.max(t,0)],[b,bb]]:[[b,aa+bb-t]]
+    if(t<aa+bb)H.sequence(lines,Math.min(.26,Math.max(0,-t)))
+  }
 }
 function detail(path,name,after){
   const el=add(popup(name,after),'div',null,'reading full')
@@ -758,8 +861,11 @@ function messages(){
     add(tile,'span',labels.join('\n'))
   })
   const p=add(desk,'div',null,'msn')
-  add(p,'div','MSN Messenger　明日（離線）','titlebar')
+  add(p,'div','MSN Messenger　-　明日的訊息記錄（本機節錄）','titlebar')
+  add(p,'div','聯絡人　　 動作　　 工具　　 說明　　　　　目前狀態　　離線','menuLine')
   const nav=add(p,'div',null,'files')
+  nav.setAttribute('aria-label','聯絡人 ('+data.order.length+')')
+  const label=add(p,'div',null,'conversation')
   const list=add(p,'div',null,'thread')
   list.tabIndex=0
   const pager=add(p,'div',null,'pager')
@@ -771,13 +877,11 @@ function messages(){
   let contact,page
   function choose(id,index=0){
     contact=id;page=index
+    play('click',.141,false,1.17,data.points.mingri_laptop)
+    if(!F[id])mark(id)
+    label.textContent='與 '+data.people[id]+' 的對話'
     const rows=data.threads[id],start=page*lines,total=Math.ceil(rows.length/lines)
     list.replaceChildren()
-    // Repeat the date when a conversation continues onto the next page.
-    if(!rows[start].date){
-      const stamp=rows.slice(0,start).reverse().find(r=>r.date)
-      if(stamp)add(list,'div',stamp.date,'chat-date')
-    }
     for(const row of rows.slice(start,start+lines)){
       if(row.date)add(list,'div',row.date,'chat-date')
       else{
@@ -793,14 +897,17 @@ function messages(){
       const active=data.order[i]===id
       child.classList.toggle('selected',active)
       child.setAttribute('aria-pressed',String(active))
+      if(active)child.focus({preventScroll:true})
     }
   }
   for(const id of data.order)button(nav,data.people[id],()=>choose(id))
+  button(p,'關閉',back,'msn-close')
   choose(data.order[0]);mark('mingri_laptop')
+  dispose=investigateKeys(p,nav.firstElementChild)
 }
-function later(ms,id,gain){
-  const owner=state
-  setTimeout(()=>{if(state===owner&&!document.hidden&&!['home','end'].includes(mode))play(id,gain)},ms)
+function listen(dt){
+  if(!reply||(reply.wait-=dt)>0)return
+  play(reply.sound,.47,false,{at:reply.at,reach:4.4});reply=null
 }
 // Keep the scraps face down until the person in the hall has gone.
 // Time only advances in the foreground, even with sound turned off.
@@ -883,11 +990,11 @@ function monitor(){
   if(!F.damaged&&!F.cache){
     F.monitor_damaged=true
     mark('damaged');play('return_cut',.63)
-    detail(url('props/fault.jpg'),'檔案損毀')
+    detail(url('props/fault.jpg'),'檔案損毀',()=>H.afterMonitor())
     return
   }
   mark('cache')
-  const el=popup('十一月十九日')
+  const el=popup('十一月十九日',()=>H.afterMonitor())
   dispose=puzzle('cctv',el,{data,url,say,seenLens:()=>!!F.monitor_near,
     sawLens:()=>mark('monitor_near'),sound:name=>play(name,.29),done:back})
 }
@@ -899,16 +1006,18 @@ function putBack(){
   if(F.last_memory)return
   F.table=true;mark('last_memory');play('listen_stairs',.79);ambience()
 }
-function hangUp(){
-  if(F.answered){say(data.phoneMemory);return}
-  mark('answered');play('return_knock',.7);ambience()
-}
+function hangUp(){H.hangUp()}
 function finish(){
   mark('done');stopAwakening();show('end')
 }
 function use(key){
   if(mode!=='walk')return
   say('')
+  if(key==='spring'||key==='box')showKey()
+  if(key==='inspect'){if(probeNote)say(probeNote,2650);actionWait=.28;return}
+  if(D.ids.includes(key)){D.use(key);return}
+  if(H.touch(key))return
+  if(key==='tea'&&state.smoke>=23){say('……怎麼冰了？');return}
   if(data.notes[key]){
     const [,line,smoky]=data.notes[key]
     say(state.smoke>=30&&smoky?smoky:line)
@@ -916,36 +1025,45 @@ function use(key){
   }
   switch(key){
     case 'today':play('paper');say(data.today);break
-    case 'spring':play('latch');say(F.spring_key?'門鎖開了。':'房門上了鎖。');break
+    case 'spring':case 'parents':case 'sister':case 'wash':
+      mark(key+'_open')
+      play('latch',.25,false,.9,data.points[key]);play('creak',.5,false,key==='parents'?.78:1.09,data.points[key])
+      break
+    case 'desk_change':
+      F.desk_change=!F.desk_change;save();play('drag',.141,false,1.36,data.points[key]);break
+    case 'chair_moved':say('椅腳底下的毛氈磨穿了。');break
+    case 'news_bits':mark(key);read('newspaper');break
+    case 'hanger':
+      mark(key);play('cloth_shift',.71);play('horror_door_knocks',.447,false,1,[.14,1.44,7.27]);break
+    case 'valve':if(!F.tap)use('tap');else memory('water');break
     case 'entry':
       F.door_ajar=true;mark('opened')
-      play('horror_entry_latch',.79);play('creak',.7);play('other2',.25)
+      play('horror_entry_latch',.79,false,1,data.points.entry);play('creak',.7,false,1,data.points.entry);play('other2',.25,false,1,[.5,-.13,9.495])
       break
     case 'entry_camera':say('鏡頭正對著門。');break
     case 'map_found':mark(key);play('paper',.35);map();break
     case 'bell':
       play('click')
-      if(!F.bell){mark('bell');play('return_knock');memory('bell')}
+      if(!F.bell){mark('bell');play('return_knock',.38,false,{at:data.points.entry,reach:2.5});memory('bell')}
       else say('螢幕沒亮。開門那顆鍵磨得發亮。')
       break
-    case 'shoe':say(data.shoe[0][0]);break
+    case 'shoe':H.sequence(data.shoe);break
     case 'flashlight':
       state.lamp=true;mark(key);play('click');$('lamp').hidden=false;$('lamp').setAttribute('aria-pressed','true')
-      say('拿起手電筒。')
       break
     case 'push':
       play('drag');mark(key)
       for(const id of ['watch_clear','watch'])new Image().src=url('rooms/'+id+'.jpg')
-      later(1190,'listen_above',.65)
+      reply={wait:1.19,sound:'listen_above',at:[data.points.push[0],3.07,data.points.push[2]]}
       break
     case 'diary':
-      if(F.diary||F.door_passed)read('diary')
+      if(F.diary||F.fragments||F.door_passed)read('diary')
       else atDoor()
       break
     case 'tap':
       if(F.tap){memory('water');break}
-      mark('tap');ambience();play('valve');later(650,'listen_breath',.43)
-      if(!reduced)$('walk').animate([{filter:'none'},{filter:'brightness(.38)'},{filter:'none'}],840)
+      mark('tap');ambience();play('valve');reply={wait:.65,sound:'listen_breath',at:[1.31,1.46,-1.65]}
+      H.startle('bath_echo')
       state.waterDelay=.84;save()
       break
     case 'cloth':
@@ -959,33 +1077,27 @@ function use(key){
       break
     case 'mother_coat':
       play('cloth_shift')
-      if(!F.mother_coat){mark(key);say('口袋裡有個硬硬的東西。')}
-      else if(!F.laundry_key){mark('laundry_key');say('一把銅鑰匙。紙籤上寫著「衣箱」。')}
+      if(!F.mother_coat){mark(key);H.discoverLine('口袋裡有個硬硬的東西。')}
+      else if(!F.laundry_key){mark('laundry_key');showKey('laundry_key',2.3);H.discoverLine('一把銅鑰匙。紙籤上寫著「衣箱」。',2.33)}
       else{mark('recorder_seen');memory('mother_coat')}
       break
     case 'box':case 'close_lid':
-      if(!F.box&&!F.laundry_key){play('latch');say('上了鎖。');break}
       if(!F.box){
         play('listen_off',.56)
-        later(850,F.door_caught?'listen_handle':'listen_stairs',.51)
+        reply={wait:.85,sound:F.door_caught?'listen_handle':'listen_stairs',at:[-1.2,4.1,2.45]}
       }
       F.box_closed=key==='close_lid'
-      mark('box');play('drag',.35);ambience()
+      mark('box');actionWait=.71;play('drag',.35,false,.71,data.points.box);ambience()
       break
     case 'fold_corner':play('cloth_shift');mark('box_clothes_folded');break
     case 'lining':
       play('cloth_shift')
-      if(!F.box_clothes_folded){mark('box_clothes_folded');break}
-      if(!F.lining){mark('lining');say('有東西縫在裡面。')}
-      else if(!F.spring_key){mark('spring_key');say('紙籤上寫著「春日」。')}
+      if(!F.lining){mark('lining');H.discoverLine('有東西縫在裡面。')}
+      else if(!F.spring_key){mark('spring_key');showKey('spring_key',2.3);H.discoverLine('紙籤上寫著「春日」。')}
       else say('只剩藍色的線頭。')
       break
     case 'parents_mirror':say(F.family_photo?'合照裡那枚銀戒……缺角的地方會刮手。':'左手無名指上，還摸得到一圈凹痕。');break
-    case 'parents_bed':
-      if(!F.occupied){foundBed();say(data.lines.parents_bed)}
-      else if(!F.bed_touched){mark('bed_touched');play('return_linen',.63)}
-      break
-    case 'wardrobe':case 'skirt':
+    case 'skirt':
       mark('skirt');play('cloth_shift',.25);memory(F.answered?'skirt_answered':'skirt')
       break
     case 'child_pair':case 'child_alone':{
@@ -1002,44 +1114,30 @@ function use(key){
     }
     case 'blue_towel':say('浴巾脫線了。');break
     case 'tile':
-      promptVoice?.stop()
-      promptVoice=play('i_amber',.5)
-      say(data.lines.tile,4500);break
+      play('pipe_tick',.35,false,1,data.points.tile);H.discoverLine(data.lines.tile,3.4,'i_amber');break
     case 'torn_book':
-      if(F.diary)read('diary')
+      if(F.diary||F.fragments)read('diary')
       else say('這裡被撕掉了一頁。')
       break
     case 'mingri_bag':
-      if(!F.mingri_bag){mark(key);say(data.lines.mingri_bag+'\n她上大學以後，背的是掛兔子的黑背包。')}
+      if(!F.mingri_bag){mark(key);H.sequence([[data.lines.mingri_bag,3],['她上大學以後，背的是掛兔子的黑背包。',2.9]])}
       else if(!F.seam_ripper){mark('seam_ripper');say('一支拆線器。線纏住了一顆釦子。')}
       else say(data.lines.mingri_bag)
       break
     case 'mingri_laptop':messages();break
-    case 'news':{
-      if(!F.news){read(key);break}
-      const p=panel('我的電腦')
-      add(p,'h3','本機磁碟 (C:)　／　我的文件')
-      button(p,'城北新聞網　　公寓深夜火警',()=>child(()=>read('news',true)),'trip')
-      button(p,'家電維修紀錄',()=>child(()=>read('service_history')),'trip')
+    case 'news':
+      if(F.news)computer()
+      else{play('listen_cough',.562,false,1,data.points.news);read(key)}
       break
-    }
-    case 'sister_computer':{
-      if(!F.heard_spring){mark('heard_spring');play('listen_sob',.38)}
-      const p=panel('公用資料夾')
-      add(p,'h3','訪客　／　共用文件')
-      add(p,'p','春日的個人資料夾已上鎖')
-      button(p,'玄關監視器　　原始檔索引',()=>child(()=>{
-        const index=panel('監視器　／　原始檔索引')
-        add(index,'p','CAM 01　　玄關\n11 / 19　19:12　僅存三張快取\n11 / 20　08:12　讀取失敗\n11 / 23　21:17　最後索引\n\n原始影片讀取失敗\n快取位置　樓梯口螢幕')
-      }),'trip')
-      button(p,'工作申請表',()=>child(()=>read('sister_desk')),'trip');break
-    }
-    case 'history':read('service_history');break
-    case 'drawer':read('service_crosscheck');break
-    case 'feet':say('我可不敢碰。');play('no_touch',.5);break
+    case 'sister_computer':
+      if(!F.heard_spring){mark('heard_spring');play('listen_sob',.5,false,1,data.points[key])}
+      guest();break
+    case 'sister_desk':
+      F.scrap_found=F.sister_trace_matched=true;read(key);break
+    case 'study_drawer':read('service_crosscheck');break
     case 'table':
       if(F.door_echo){memory('ending',finish);break}
-      if(!ready()){say(next()[1]);break}
+      if(!ready()){play('paper',.25);break}
       if(!F.solved){mark('solved');play('paper',.35)}
       memory('table',putBack)
       break
@@ -1049,10 +1147,9 @@ function use(key){
       else if(F.last_memory)memory('call',hangUp)
       else memory('missed')
       break
-    case 'figure':say(next()[1]);break // The figure disappears only as the player approaches.
     default:
-      if(data.docs[key]||key==='letter')read(key)
-      else if(data.lines[key])say(data.lines[key])
+      if(data.docs[key]||data.printed[key]||key==='letter')read(key)
+      else if(data.lines[key]){play('pipe_tick',.35,false,1,data.points[key]);say(data.lines[key])}
   }
 }
 function resumePending(){
@@ -1073,8 +1170,19 @@ async function begin(fresh){
   try{
     if(!await prepare()){fallback(true);return}
     const saved=state
+    reply=null
     if(fresh||F.done){stopAwakening();transition=null;state=defaultSave();F=state.flags}
-    resetPosition=true;kneeling=null
+    if(state.begun&&!state.physicalDoors){
+      F.parents_open=F.sister_open=F.wash_open=true
+      F.spring_open=!!F.spring_key||state.room==='spring'
+    }
+    state.physicalDoors=true
+    resetPosition=true;kneeling=null;actionWait=0
+    H?.stop();D?.stop()
+    const update=()=>walker?.update()
+    H=haunt({world:data,state,mark,play,say,update,ambience,captionBusy:()=>!$('toast').hidden,captionText:()=>$('toast').textContent})
+    D=household({world:data,state,mark,say,play,read,popup,panel,button,add,back,save,update,url})
+    data.rig=scene(data,state,H,D)
     if(!await startWalk()){state=saved;F=state.flags;return}
     state.begun=true
     if(state.pending)resumePending()
@@ -1103,6 +1211,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||!$('loading').hidden)return
   if(e.code==='Escape'){
+    if(mode==='walk'&&heldKey){showKey();return}
     if(mode==='modal'&&performance.now()-unlockedAt<220)return
     if(mode==='modal')back()
     else if(mode==='walk')pauseMenu()
@@ -1116,9 +1225,11 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(mode!=='walk'||transition||$('walk').classList.contains('waking'))return
-  if(e.code==='KeyM')map()
+  if(e.code==='KeyI'||e.code==='KeyK'){
+    const id=e.code==='KeyI'?'laundry_key':'spring_key'
+    if(F[id])showKey(heldKey===id?'':id)
+  }else if(e.code==='KeyM')map()
   else if(e.code==='KeyC')posture()
   else if(e.code==='KeyF'&&mode==='walk')toggleLamp()
-  else if(e.code==='KeyE'&&mode==='walk')inspect()
-  else if(e.code==='KeyH')hint()
+  else if((e.code==='KeyE'||e.code==='Space')&&mode==='walk'){e.preventDefault();inspect()}
 })
