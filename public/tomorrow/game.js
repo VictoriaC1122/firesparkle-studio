@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=d6fa40e6ecaa81a2'
-import {roam,shortcuts,drawShortcut} from './roam.js?v=d6fa40e6ecaa81a2'
+import {puzzle} from './puzzles.js?v=daab055ba9540690'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=daab055ba9540690'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=d6fa40e6ecaa81a2'
+const url=path=>path+'?v=daab055ba9540690'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -25,7 +25,11 @@ let F=state.flags,data,views,clips,walker,target=null,lastSaved=0,mode='home',pr
 if(state.begun&&!state.pose)F.flashlight=true
 const soundKey=storage+'.quiet'
 let quiet=!!load(soundKey,false)
-const fine=matchMedia('(pointer:fine) and (hover:hover)')
+const fine=matchMedia('(any-pointer:fine)')
+let mouseInput=fine.matches&&!matchMedia('(pointer:coarse)').matches
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType)mouseInput=e.pointerType==='mouse'
+},true)
 const lessMotion=matchMedia('(prefers-reduced-motion:reduce)')
 const settingKey=storage+'.settings'
 const prefs=Object.assign({volume:100,speed:100,calm:false,mouse:true},load(settingKey,{}))
@@ -134,24 +138,23 @@ volume()
 document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{
   const link='https://firesparkle.com/tomorrow/'
   try{
-    if(navigator.share)await navigator.share({title:'明日｜第一章・為妳',text:'明日失聯第五天。那通電話，是誰接的？',url:link})
+    if(navigator.share)await navigator.share({title:'明日｜第一章・為妳',url:link})
     else{await navigator.clipboard.writeText(link);say('試玩連結已複製')}
   }catch(e){if(e.name!=='AbortError')window.prompt('複製試玩連結',link)}
 })
 
 const parents=[]
 let captured=false,locking=false,unlockedAt=-1000
-let pointerTicket
+const freeLook=()=>prefs.mouse&&mouseInput
+const wantsMouse=()=>freeLook()&&!document.hidden&&(mode==='walk'||!$('loading').hidden)
 function followMouse(){
-  if(!fine.matches||!prefs.mouse||document.hidden||!$('world').requestPointerLock||locking||
-      document.pointerLockElement||mode!=='walk')return
+  if(!wantsMouse()||!$('world').requestPointerLock||locking||document.pointerLockElement)return
   locking=true
   try{
     $('world').requestPointerLock()?.catch(()=>{locking=false})
   }catch{locking=false}
 }
 function releaseMouse(){
-  cancelAnimationFrame(pointerTicket)
   captured=false
   $('walk').classList.remove('captured')
   if(document.pointerLockElement===$('world'))document.exitPointerLock()
@@ -160,12 +163,12 @@ document.addEventListener('pointerlockerror',()=>{locking=false})
 document.addEventListener('pointerlockchange',()=>{
   locking=false
   if(document.pointerLockElement===$('world')){
-    if(mode!=='walk'){releaseMouse();return}
+    if(!wantsMouse()){releaseMouse();return}
     captured=true
     $('walk').classList.add('captured')
     $('look-tip').textContent='滑鼠轉頭'
   }else{
-    $('look-tip').textContent='拖曳轉頭'
+    $('look-tip').textContent=freeLook()?'滑鼠轉頭':'拖曳轉頭'
     $('walk').classList.remove('captured')
     if(captured&&mode==='walk'){
       unlockedAt=performance.now()
@@ -195,10 +198,9 @@ function show(next){
     resetPosition=false
     $('lamp').hidden=!F.flashlight
     $('lamp').setAttribute('aria-pressed',String(state.lamp))
-    $('look-tip').textContent=captured?'滑鼠轉頭':'拖曳轉頭'
-    // Restoring a close-up or a pending film passes through walk but does
-    // not need a mouse lock. Let the previous release settle first.
-    pointerTicket=requestAnimationFrame(followMouse)
+    $('look-tip').textContent=freeLook()?'滑鼠轉頭':'拖曳轉頭'
+    // WebKit requires a request on the actual click/key, before a frame or await.
+    if($('loading').hidden)followMouse()
   }
   if(next==='photo')$('lamp').hidden=true
   ambience()
@@ -260,7 +262,7 @@ function help(){
     add(keys,'dt',key);add(keys,'dd',desc)
   }
   add(p,'p','地圖可標示線索。暫停選單裡能重讀文件、重看過場。進度會自動存在這個瀏覽器。')
-  if(fine.matches)add(p,'p','回到公寓後，點一下畫面就能用滑鼠轉頭。瀏覽器若不支援鎖定游標，按住滑鼠拖曳也能轉頭。')
+  if(fine.matches)add(p,'p','進門時面向大門，按 S 後退就能走進屋內。調查特寫時按 WASD 可直接退開。若瀏覽器無法鎖定游標，把滑鼠移到畫面左右邊緣可持續轉身。')
   add(p,'small','含家庭暴力、性暴力相關對話，部分場景有突發聲響與閃光。可隨時關閉聲音或略過過場。')
 }
 $('help').onclick=help
@@ -295,7 +297,7 @@ function settingsPanel(p){
   slider('volume','音量',0,100,1)
   slider('speed','視角速度',35,200,5)
   check('calm','減少閃光')
-  if(fine.matches&&$('world').requestPointerLock)check('mouse','滑鼠直接轉頭')
+  if(fine.matches)check('mouse','滑鼠直接轉頭')
 }
 $('settings').onclick=()=>{
   const p=panel('設定')
@@ -591,10 +593,11 @@ function advanceSmoke(dt){
   state.smoke=Math.min(92,age+dt*(F.answered?2.2:F.solved?1.46:1))
   return state.smoke
 }
+const closeUps=new Set(['door','outside','down','intercom','coat','trunk','trunk3','bed','skirt','feet','chair','phone'])
 async function startWalk(){
   if(!walker){
     try{
-      walker=await roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,sensitivity:()=>prefs.speed/100,advanceSmoke,
+      walker=await roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
         lost:()=>{lost=true;fallback()},
         step:h=>play(h>.01&&h<2.99?'stair2':h>=2.99?'floor_creak':'tile2',.24)})
     }catch(e){console.warn(e.message);fallback(true);return false}
@@ -606,7 +609,7 @@ async function startWalk(){
   clearTimeout(tutorialTimeout)
   $('tutorial').hidden=!!state.begun
   if(!state.begun)tutorialTimeout=setTimeout(()=>{$('tutorial').hidden=true},7200)
-  if(state.begun&&!state.pending&&['door','outside','down','intercom','coat','trunk','trunk3','bed','skirt','feet','chair','phone'].includes(savedView)){
+  if(state.begun&&!state.pending&&closeUps.has(savedView)){
     view(savedView)
   }
   return true
@@ -1057,6 +1060,7 @@ async function begin(fresh){
   $('start').disabled=true
   const busy=$('loading')
   busy.hidden=false
+  if(fresh||F.done||!state.begun||(!state.pending&&!closeUps.has(state.view)))followMouse()
   $('stage').querySelectorAll('section').forEach(s=>{s.inert=true})
   try{
     if(!await prepare()){fallback(true);return}
@@ -1072,6 +1076,7 @@ async function begin(fresh){
     $('stage').querySelectorAll('section').forEach(s=>{s.inert=false})
     busy.hidden=true
     $('start').disabled=false
+    if(mode!=='walk')releaseMouse()
   }
 }
 window.addEventListener('pagehide',()=>{if(mode==='walk')save()})
@@ -1107,6 +1112,8 @@ window.addEventListener('keydown',e=>{
   if(mode==='modal'&&e.code==='KeyM'&&$('content').querySelector('.map-sheet')){back();return}
   if(mode==='modal'&&e.code==='KeyE'&&!$('content').querySelector('.mrp')){back();return}
   if(!['walk','photo'].includes(mode))return
+  // Rejoin the 3D walk on this very keydown, including when resuming a close-up.
+  if(mode==='photo'&&/^Key[WASD]$/.test(e.code))resumeWalk()
   if(e.code==='KeyM')map()
   else if(e.code==='KeyF'&&mode==='walk')toggleLamp()
   else if(e.code==='KeyE'&&mode==='walk')inspect()

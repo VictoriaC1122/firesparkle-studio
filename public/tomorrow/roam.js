@@ -1189,6 +1189,12 @@ export async function roam(canvas,url,world,api){
     stick=null;stepJoy(0,0)
   }
   const locked=()=>document.pointerLockElement===canvas
+  // In WebViews without pointer lock, follow the physical mouse without a
+  // button. Holding it at an edge keeps turning beyond the screen width.
+  let cursor=null,edge=0
+  function stopCursor(){cursor=null;edge=0}
+  canvas.addEventListener('pointerleave',stopCursor)
+  window.addEventListener('blur',stopCursor)
   function pan(x,y){
     if(!x&&!y)return
     const s=3.35*(api.sensitivity?.()??1)/Math.max(400,innerWidth,innerHeight)
@@ -1201,14 +1207,23 @@ export async function roam(canvas,url,world,api){
   document.addEventListener('mousedown',e=>{
     if(active&&locked()&&e.button===0)api.use()
   })
-  document.addEventListener('pointerlockchange',()=>{drag=null})
+  document.addEventListener('pointerlockchange',()=>{drag=null;stopCursor()})
   canvas.onpointerdown=e=>{
     if(!active||locked()||drag||e.button!==0)return
+    stopCursor()
     canvas.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,turning:false}
   }
   canvas.onpointermove=e=>{
-    if(locked()||!drag||drag.id!==e.pointerId)return
+    if(!active||locked())return
+    if(!drag){
+      if(e.pointerType!=='mouse'||!api.freeLook?.())return
+      if(cursor)pan(e.clientX-cursor.x,e.clientY-cursor.y)
+      cursor={x:e.clientX,y:e.clientY}
+      edge=clamp((e.clientX-12)/12,-1,0)+clamp((e.clientX-innerWidth+12)/12,0,1)
+      return
+    }
+    if(drag.id!==e.pointerId)return
     const x=e.clientX-drag.x,y=e.clientY-drag.y
     // A tap should not nudge the camera. On crossing the threshold, apply
     // the entire distance from touchdown so a slow pan still tracks 1:1.
@@ -1241,7 +1256,7 @@ export async function roam(canvas,url,world,api){
     if(now-last<21&&!dirty)return
     const elapsed=clamp((now-last)*.001,0,.5),dt=Math.min(elapsed,.084)
     last=now
-    const turn=held('ArrowRight')-held('ArrowLeft')
+    const turn=held('ArrowRight')-held('ArrowLeft')+edge
     const tilt=held('PageUp')-held('PageDown')
     const u=dx+held('KeyD')-held('KeyA'),f=dz+held('KeyW')-held('KeyS')+held('ArrowUp')-held('ArrowDown')
     const oldPitch=pitch
@@ -1310,7 +1325,7 @@ export async function roam(canvas,url,world,api){
       dirty=true
       if(!active){active=true;last=performance.now();ticket=requestAnimationFrame(frame)}
     },
-    stop(){active=false;cancelAnimationFrame(ticket);reset()},
+    stop(){active=false;cancelAnimationFrame(ticket);stopCursor();reset()},
     update(){dirty=true}
   }
 }
