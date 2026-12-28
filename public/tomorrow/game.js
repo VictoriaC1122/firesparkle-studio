@@ -1,14 +1,14 @@
-import {puzzle} from './puzzles.js?v=f570eabfb25b7ea3'
-import {story} from './story.js?v=f570eabfb25b7ea3'
-import {awakening,stopAwakening} from './awakening.js?v=f570eabfb25b7ea3'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=f570eabfb25b7ea3'
+import {puzzle} from './puzzles.js?v=8b4549f36a3dfd28'
+import {story} from './story.js?v=8b4549f36a3dfd28'
+import {awakening,stopAwakening} from './awakening.js?v=8b4549f36a3dfd28'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=8b4549f36a3dfd28'
 
-import {haunt} from './haunt.js?v=f570eabfb25b7ea3'
-import {household} from './household.js?v=f570eabfb25b7ea3'
-import {scene} from './scene.js?v=f570eabfb25b7ea3'
+import {haunt} from './haunt.js?v=8b4549f36a3dfd28'
+import {household} from './household.js?v=8b4549f36a3dfd28'
+import {scene} from './scene.js?v=8b4549f36a3dfd28'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=f570eabfb25b7ea3'
+const url=path=>path+'?v=8b4549f36a3dfd28'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -96,7 +96,38 @@ prepare()
 
 // A single AudioContext is unlocked by the first gesture, including on iOS.
 let context,master,air,ring,wet,tv
-const effects=new Map(),sources=new Set()
+const effects=new Map(),loadingEffects=new Map(),sources=new Set()
+const soundBudget=12*1024*1024
+let soundBytes=0
+const pcmBytes=buffer=>buffer.length*buffer.numberOfChannels*Float32Array.BYTES_PER_ELEMENT
+function soundBuffer(name,ctx){
+  // Keep pending decodes separate. Eviction only releases the cache's
+  // reference, so playing voices and loops can finish uninterrupted.
+  const hit=effects.get(name)
+  if(hit){
+    effects.delete(name)
+    effects.set(name,hit)
+    return Promise.resolve(hit)
+  }
+  if(loadingEffects.has(name))return loadingEffects.get(name)
+  const pending=fetch(url('audio/'+clips.sounds[name])).then(async response=>{
+    if(!response.ok)return null
+    const buffer=await ctx.decodeAudioData(await response.arrayBuffer())
+    const size=pcmBytes(buffer)
+    if(size<=soundBudget){
+      while(soundBytes+size>soundBudget){
+        const oldest=effects.keys().next().value
+        soundBytes-=pcmBytes(effects.get(oldest))
+        effects.delete(oldest)
+      }
+      effects.set(name,buffer)
+      soundBytes+=size
+    }
+    return buffer
+  }).catch(()=>null).finally(()=>loadingEffects.delete(name))
+  loadingEffects.set(name,pending)
+  return pending
+}
 function unlock(){
   if(!context)try{
     context=new (window.AudioContext||window.webkitAudioContext)()
@@ -105,39 +136,60 @@ function unlock(){
   master.gain.value=gainValue()
   if(['suspended','interrupted'].includes(context.state)&&!document.hidden)context.resume().catch(()=>{})
 }
+// After a call or app switch, Safari can require another user gesture.
+function resumeSound(){
+  if(context&&context.state!=='running')unlock()
+}
+document.addEventListener('pointerup',resumeSound,true)
+document.addEventListener('keydown',resumeSound,true)
 function play(name,volume=.47,loop=false,settings={},position=null){
   if(!clips?.sounds[name]||!context||(!loop&&quiet))return null
   const ctx=context
-  if(!effects.has(name))effects.set(name,fetch(url('audio/'+clips.sounds[name]))
-    .then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{effects.delete(name);return null}))
-  const node=ctx.createBufferSource(),gain=ctx.createGain()
+  // Suspended contexts don't dispatch ended events until they resume.
+  const limit=ctx.state==='running'?16:6
+  for(const sound of sources){
+    if(sources.size<limit)break
+    if(!sound.loop)sound.stop()
+  }
+  let node=ctx.createBufferSource(),gain=ctx.createGain()
   const opt=typeof settings==='number'?{pitch:settings,at:position}:settings
-  let source=opt.at,rate=opt.pitch||1
-  const pan=source&&ctx.createStereoPanner?.()
+  let source=opt.at,rate=opt.pitch||1,lastLevel=0,lastPan=0,lastRate=1
+  let pan=source&&ctx.createStereoPanner?.()
   node.loop=loop;node.connect(gain)
   if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master)
-  const instance={volume,mix(level=instance.volume,pitch=rate,at=source){
+  const instance={volume,loop,mix(level=instance.volume,pitch=rate,at=source){
+    if(!node)return
     instance.volume=level;rate=pitch;source=at
     const pose=data?.rig?.pose
     if(at&&pose){
       const v=at.map((x,i)=>x-pose.eye[i]),d=Math.max(.001,Math.hypot(...v))
       level*=Math.min(1,(opt.reach||1.95)/d)
-      if(pan)pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(v[0]*pose.right[0]+v[2]*pose.right[2])/d)),ctx.currentTime,.035)
+      if(pan){
+        const balance=Math.max(-1,Math.min(1,(v[0]*pose.right[0]+v[2]*pose.right[2])/d))
+        if(balance!==lastPan)pan.pan.setTargetAtTime(balance,ctx.currentTime,.035)
+        lastPan=balance
+      }
     }
-    if(node.playbackRate.value!==pitch)node.playbackRate.value=pitch
-    gain.gain.setTargetAtTime(level,ctx.currentTime,.018)
-  },stop(){if(!sources.delete(instance))return;try{node.stop()}catch{}node.disconnect();gain.disconnect();pan?.disconnect()}}
+    if(lastRate!==pitch)node.playbackRate.value=pitch
+    if(level!==lastLevel)gain.gain.setTargetAtTime(level,ctx.currentTime,.018)
+    lastRate=pitch;lastLevel=level
+  },stop(){
+    if(!sources.delete(instance))return
+    node.onended=null
+    try{node.stop()}catch{}
+    node.disconnect();gain.disconnect();pan?.disconnect()
+    node=gain=pan=null
+    if(air===instance)air=null
+    if(wet===instance)wet=null
+    if(tv===instance)tv=null
+    if(ring===instance)ring=null
+  }}
   gain.gain.value=0;instance.mix()
   sources.add(instance)
   node.onended=()=>instance.stop()
-  effects.get(name).then(buffer=>{
-    if(!buffer||!sources.has(instance)){
-      if(air===instance)air=null
-      if(wet===instance)wet=null
-      if(tv===instance)tv=null
-      if(ring===instance)ring=null
-      instance.stop();return
-    }
+  soundBuffer(name,ctx).then(buffer=>{
+    if(!node)return
+    if(!buffer){instance.stop();return}
     node.buffer=buffer;node.start()
   })
   return instance
@@ -366,7 +418,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.1　#176')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.2　#177')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -492,10 +544,10 @@ const veil=$('veil')
 function effectsFrame(fx){
   document.querySelector('#walk .center').style.opacity=String(fx.dot)
   if((!!tv)!==(!!fx.inside&&!F.box))ambience()
-  const darkness=Math.max(fx.closure,fx.blink)
-  veil.style.opacity=String(reduced?Math.min(.16,darkness):darkness)
   const squeeze=Math.max(fx.squeeze,fx.fear*.35)
-  $('world').style.filter=squeeze>.035&&!reduced?'brightness('+(1-squeeze*.35)+') saturate('+(1-squeeze*.4)+')':''
+  const darkness=Math.max(fx.closure,fx.blink,walker?.compact?squeeze*.35:0)
+  veil.style.opacity=String(reduced?Math.min(.16,darkness):darkness)
+  if(!walker?.compact)$('world').style.filter=squeeze>.035&&!reduced?'brightness('+(1-squeeze*.35)+') saturate('+(1-squeeze*.4)+')':''
   if(air)air.mix(.2*(1-fx.quiet))
   for(const sound of sources)if(sound!==air)sound.mix()
 }
@@ -588,8 +640,14 @@ async function startWalk(){
       walker=await roam($('world'),url,data,{flags:()=>F,lamp:()=>state.lamp,look,use:inspect,kneel:()=>kneeling,target:()=>target,effects:effectsFrame,blocked:()=>!!transition||state.waterDelay>0||H.blocked(),freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
         lost:()=>{lost=true;fallback()},
         step:pose=>H.step(pose)})
-    }catch(e){console.warn(e.message);fallback(true);return false}
-    if(!walker){fallback();return false}
+    }catch(e){
+      console.warn(e.message)
+      // A partially initialised context can still own a full set of buffers.
+      // Retry in a fresh document rather than duplicating those allocations.
+      fallback()
+      return false
+    }
+    if(!walker){if(!lost)fallback();return false}
   }
   state.view=state.room
   const intro=!state.begun||Number.isFinite(state.opening)
@@ -781,7 +839,7 @@ function read(key,revisit=false){
     active=button(tools,'返回',guestFile?()=>guest():computer)
   }
   if(pic){
-    zoomButton=button(tools,'放大原件',()=>zoomAt(.5,.5))
+    zoomButton=button(tools,'放大',()=>zoomAt(.5,.5))
     pic.onclick=e=>{
       const box=pic.getBoundingClientRect()
       const scale=Math.min(box.width/pic.naturalWidth,box.height/pic.naturalHeight)
@@ -809,7 +867,7 @@ function read(key,revisit=false){
     const zoom=pic.classList.toggle('zoom')
     el.classList.toggle('zoomed',zoom)
     if(closeup){cancelAnimationFrame(ticket);closeup.remove();closeup=null}
-    zoomButton.textContent=zoom?'縮小':'放大原件'
+    zoomButton.textContent=zoom?'縮小':'放大'
     zoomButton.setAttribute('aria-pressed',String(zoom))
     holder.scrollLeft=zoom?x*pic.offsetWidth-holder.clientWidth/2:0
     holder.scrollTop=zoom?y*pic.offsetHeight-holder.clientHeight/2:0
@@ -982,7 +1040,7 @@ function memory(id,done){
   const book=clips.story[id]
   dispose=story(book,popup(book.title),{play,back,done})
 }
-function putBack(){
+function finishMemory(){
   if(F.last_memory)return
   F.table=true;mark('last_memory');play('listen_stairs',.79);ambience()
 }
@@ -1117,9 +1175,9 @@ function use(key){
     case 'study_drawer':read('service_crosscheck');break
     case 'table':
       if(F.door_echo){memory('ending',finish);break}
-      if(!ready()){play('paper',.25);break}
-      if(!F.solved){mark('solved');play('paper',.35)}
-      memory('table',putBack)
+      if(!ready()){play('click',.20);break}
+      if(!F.solved)mark('solved')
+      memory('table',finishMemory)
       break
     case 'phone':
       play('receiver',.316)
@@ -1136,7 +1194,7 @@ function resumePending(){
   const key=state.pending
   state.pending=''
   const id=({floor:'cloth',wall:'mother_coat',shoe:'bell'})[key]||key
-  if(clips.story[id])memory(id,({table:putBack,call:hangUp,ending:finish})[id])
+  if(clips.story[id])memory(id,({table:finishMemory,call:hangUp,ending:finish})[id])
 }
 async function begin(fresh){
   unlock()

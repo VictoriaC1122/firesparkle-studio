@@ -75,6 +75,16 @@ export function scene(world,state,H,D){
     draw.passing={move:[fx.passingX-.844,0,0]}
     draw.trail={axisYaw:0,move:fx.trailFoot,turn:[0,fx.trailYaw,fx.trailTilt],scale:[1,fx.trailStretch,1]}
     draw.seam={scale:[1,1,fx.seamScale]}
+    // Use game.gd's wring clock for the cloth and both grips. The parent
+    // rocks as a unit and the wrists twist in opposite directions.
+    const t=fx.wring*2.71,squeeze=t*1.69+.41*sin(t*1.17)+.226*sin(t*.82)
+    draw.hand={move:[0,.009*sin(t+.63),0],turn:[0,.038*sin(t*.5),.045*sin(t+.09*sin(t*1.43))]}
+    for(const side of [-1,1]){
+      draw['wringing'+side]={
+        move:[.0048*sin(.631*squeeze)*side,.01*sin(squeeze)*side,.011*cos(squeeze)*side],
+        turn:[.053*cos(squeeze)*side,0,.048*sin(squeeze-.39)*side]
+      }
+    }
     draw.drop={move:[0,fx.dropY+.253,0]}
     for(let i=0;i<3;i++){
       const axisYaw=groups['shirt'+i].rotation[1]
@@ -97,8 +107,7 @@ export function scene(world,state,H,D){
       if(id==='boxInside'&&(!F.box||F.box_closed)||id==='mapRanges'&&F.map_found)m[12]=0
       m[13]=reflect[id]||0
       if(id==='wet_fold'){
-        const t=fx.wring*2.71
-        m[14]=t*1.69+.41*sin(t*1.17)+.226*sin(t*.82)
+        m[14]=squeeze
         m[15]=1
       }
       pixels.set(m,g.index*16)

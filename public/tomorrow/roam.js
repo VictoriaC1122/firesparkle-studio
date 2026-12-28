@@ -1023,95 +1023,14 @@ function terminals(canvas,world){
   })
 }
 
-async function loadScene(g,url,world){
-  const {blocks,prints}=world
+// Keep the decompressed geometry and triangle sort buffers out of the
+// renderer closure. They can be collected before the first image decode.
+async function uploadGeometry(g,url,world){
   const response=await fetch(url('house.bin'))
   if(!response.ok)throw Error('house.bin')
   const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const [size,count]=new Uint32Array(data,0,2)
   if(data.byteLength!==8+size*28+count*4)throw Error('house format')
-  // cinders.gdshader. The same 590 seeded particles as the packaged
-  // chapter, in world space, with their own depth-tested translucent pass.
-  const motes=world.cinders?new Float32Array(Uint8Array.from(atob(world.cinders),s=>s.charCodeAt(0)).buffer):null
-  let flakes,ashVao,ash
-  if(motes){
-    flakes=g.createProgram()
-    for(const [type,source] of [[g.VERTEX_SHADER,`#version 300 es
-precision highp float;
-layout(location=0) in vec4 at;
-layout(location=1) in vec3 sampleData;
-uniform vec3 eye,axis,up,front,frustum;
-uniform vec2 view;
-uniform float seconds,smoke,beam;
-out vec2 uv;
-out float fade;
-out float flake;
-void main(){
-  float seed=sampleData.x;
-  float age=fract(seconds*(.039+.048*sampleData.y)+seed);
-  float arc=seed*87.4+seconds*.92;
-  uv=vec2(float(gl_VertexID%2),float(gl_VertexID/2));
-  vec3 p=vec3((uv-.5)*vec2(.009,.013),0.);
-  p.z+=cos(arc)*p.y;
-  p.x*=.43+.48*sin(arc+age*13.);
-  p.y+=(.5-age)*2.36;
-  p.x+=.18*sin(arc*.48)+.063*sin(arc*1.33);
-  p.z+=.117*cos(arc*.43);
-  p.yz=mat2(cos(.09),sin(.09),-sin(.09),cos(.09))*p.yz;
-  p.xz=mat2(cos(at.w),-sin(at.w),sin(at.w),cos(at.w))*p.xz;
-  vec3 delta=at.xyz+p-eye;
-  float z=dot(delta,front),near=frustum.z;
-  vec2 xy=vec2(dot(delta,axis),dot(delta,up))-frustum.xy*z;
-  gl_Position=vec4(xy/view,near>0.?z+2.*near*(z-14.2)/(14.2-near):1.005*z-.071,z);
-  float cone=1.-smoothstep(.18,.71,length(xy)/max(.01,z));
-  flake=(.18+.55*sampleData.z)*(.41+.59*beam*cone);
-  fade=step(.28,length(delta))*smoke*smoothstep(.0,.19,age)*(1.-smoothstep(.86,1.,age));
-}`],[g.FRAGMENT_SHADER,`#version 300 es
-precision highp float;
-in vec2 uv;
-in float fade;
-in float flake;
-out vec4 pixel;
-void main(){
-  float cut=length(uv-.5)+.06*sin(uv.x*13.+7.*uv.y);
-  pixel=vec4(vec3(.91,.85,.72)*flake,fade*(1.-smoothstep(.31,.52,cut))*.87);
-}`]]){
-      const shader=g.createShader(type)
-      g.shaderSource(shader,source);g.compileShader(shader)
-      if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
-      g.attachShader(flakes,shader);g.deleteShader(shader)
-    }
-    g.linkProgram(flakes)
-    if(!g.getProgramParameter(flakes,g.LINK_STATUS))throw Error(g.getProgramInfoLog(flakes))
-    ashVao=g.createVertexArray()
-    g.bindVertexArray(ashVao)
-    g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
-    g.bufferData(g.ARRAY_BUFFER,motes,g.STATIC_DRAW)
-    for(const i of [0,1]){
-      g.enableVertexAttribArray(i)
-      g.vertexAttribPointer(i,4-i,g.FLOAT,false,28,i*16)
-      g.vertexAttribDivisor(i,1)
-    }
-    g.bindVertexArray(null)
-    ash=['eye','front','axis','up','view','frustum','seconds','smoke','beam'].map(id=>g.getUniformLocation(flakes,id))
-  }
-  const program=g.createProgram(),depthProgram=g.createProgram()
-  for(const [type,src,target] of [[g.VERTEX_SHADER,vs,program],[g.FRAGMENT_SHADER,fs,program],
-    [g.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;void main(){}',depthProgram]]){
-    const shader=g.createShader(type)
-    g.shaderSource(shader,src)
-    g.compileShader(shader)
-    if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
-    g.attachShader(target,shader)
-    if(type===g.VERTEX_SHADER)g.attachShader(depthProgram,shader)
-    g.deleteShader(shader)
-  }
-  for(const pass of [program,depthProgram]){
-    g.linkProgram(pass)
-    if(!g.getProgramParameter(pass,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pass))
-  }
-  g.useProgram(program)
-  g.enable(g.DEPTH_TEST)
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
   // Each ink outline in remnants.gd is a strip of paired vertices.
   // Reuse its redundant black RGB channels for the native (side,height)
@@ -1218,6 +1137,95 @@ void main(){
   if(labels)batches.splice(labels.id,1)
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
   g.bufferData(g.ELEMENT_ARRAY_BUFFER,sorted,g.STATIC_DRAW)
+  return {batches,labels}
+}
+
+async function loadScene(g,url,world,compact){
+  const {blocks,prints}=world
+  const {batches,labels}=await uploadGeometry(g,url,world)
+  if(g.isContextLost())throw Error('WebGL interrupted')
+  // cinders.gdshader. The same 590 seeded particles as the packaged
+  // chapter, in world space, with their own depth-tested translucent pass.
+  const motes=world.cinders?new Float32Array(Uint8Array.from(atob(world.cinders),s=>s.charCodeAt(0)).buffer):null
+  let flakes,ashVao,ash
+  if(motes){
+    flakes=g.createProgram()
+    for(const [type,source] of [[g.VERTEX_SHADER,`#version 300 es
+precision highp float;
+layout(location=0) in vec4 at;
+layout(location=1) in vec3 sampleData;
+uniform vec3 eye,axis,up,front,frustum;
+uniform vec2 view;
+uniform float seconds,smoke,beam;
+out vec2 uv;
+out float fade;
+out float flake;
+void main(){
+  float seed=sampleData.x;
+  float age=fract(seconds*(.039+.048*sampleData.y)+seed);
+  float arc=seed*87.4+seconds*.92;
+  uv=vec2(float(gl_VertexID%2),float(gl_VertexID/2));
+  vec3 p=vec3((uv-.5)*vec2(.009,.013),0.);
+  p.z+=cos(arc)*p.y;
+  p.x*=.43+.48*sin(arc+age*13.);
+  p.y+=(.5-age)*2.36;
+  p.x+=.18*sin(arc*.48)+.063*sin(arc*1.33);
+  p.z+=.117*cos(arc*.43);
+  p.yz=mat2(cos(.09),sin(.09),-sin(.09),cos(.09))*p.yz;
+  p.xz=mat2(cos(at.w),-sin(at.w),sin(at.w),cos(at.w))*p.xz;
+  vec3 delta=at.xyz+p-eye;
+  float z=dot(delta,front),near=frustum.z;
+  vec2 xy=vec2(dot(delta,axis),dot(delta,up))-frustum.xy*z;
+  gl_Position=vec4(xy/view,near>0.?z+2.*near*(z-14.2)/(14.2-near):1.005*z-.071,z);
+  float cone=1.-smoothstep(.18,.71,length(xy)/max(.01,z));
+  flake=(.18+.55*sampleData.z)*(.41+.59*beam*cone);
+  fade=step(.28,length(delta))*smoke*smoothstep(.0,.19,age)*(1.-smoothstep(.86,1.,age));
+}`],[g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec2 uv;
+in float fade;
+in float flake;
+out vec4 pixel;
+void main(){
+  float cut=length(uv-.5)+.06*sin(uv.x*13.+7.*uv.y);
+  pixel=vec4(vec3(.91,.85,.72)*flake,fade*(1.-smoothstep(.31,.52,cut))*.87);
+}`]]){
+      const shader=g.createShader(type)
+      g.shaderSource(shader,source);g.compileShader(shader)
+      if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
+      g.attachShader(flakes,shader);g.deleteShader(shader)
+    }
+    g.linkProgram(flakes)
+    if(!g.getProgramParameter(flakes,g.LINK_STATUS))throw Error(g.getProgramInfoLog(flakes))
+    ashVao=g.createVertexArray()
+    g.bindVertexArray(ashVao)
+    g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+    g.bufferData(g.ARRAY_BUFFER,motes,g.STATIC_DRAW)
+    for(const i of [0,1]){
+      g.enableVertexAttribArray(i)
+      g.vertexAttribPointer(i,4-i,g.FLOAT,false,28,i*16)
+      g.vertexAttribDivisor(i,1)
+    }
+    g.bindVertexArray(null)
+    ash=['eye','front','axis','up','view','frustum','seconds','smoke','beam'].map(id=>g.getUniformLocation(flakes,id))
+  }
+  const program=g.createProgram(),depthProgram=g.createProgram()
+  for(const [type,src,target] of [[g.VERTEX_SHADER,vs,program],[g.FRAGMENT_SHADER,fs,program],
+    [g.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;void main(){}',depthProgram]]){
+    const shader=g.createShader(type)
+    g.shaderSource(shader,src)
+    g.compileShader(shader)
+    if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader))
+    g.attachShader(target,shader)
+    if(type===g.VERTEX_SHADER)g.attachShader(depthProgram,shader)
+    g.deleteShader(shader)
+  }
+  for(const pass of [program,depthProgram]){
+    g.linkProgram(pass)
+    if(!g.getProgramParameter(pass,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pass))
+  }
+  g.useProgram(program)
+  g.enable(g.DEPTH_TEST)
   const uniform=name=>g.getUniformLocation(program,name)
   const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum','gate','boxPivot','angles','reveal','remembered','reflected','recoil','changes','movement','trailLight','memoryLights']
   const mainLocs=names.map(uniform),depthLocs=names.map(name=>g.getUniformLocation(depthProgram,name))
@@ -1234,57 +1242,90 @@ void main(){
       g.texParameterf(g.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,taps)
   }
   // One photo sheet leaves two of WebGL 2's 16 units for mirrors and shadows.
+  const tile=compact?320:640,side=compact?512:1024
   const photos=document.createElement('canvas')
-  photos.width=640;photos.height=6*640
+  photos.width=tile;photos.height=6*tile
   const sheet=photos.getContext('2d')
-  const printed=prints.map(async(jpeg,i)=>{
+  const small=document.createElement('canvas')
+  const resize=small.getContext('2d')
+  // Upload before yielding so every job can share one scaling surface.
+  function fit(img,limit){
+    if(!compact||Math.max(img.width,img.height)<=limit)return img
+    const factor=limit/Math.max(img.width,img.height)
+    const w=Math.round(img.width*factor),h=Math.round(img.height*factor)
+    if(small.width!==w)small.width=w
+    if(small.height!==h)small.height=h
+    resize.drawImage(img,0,0,w,h)
+    return small
+  }
+  const jobs=[]
+  for(const [i,jpeg] of prints.entries()){
     const src='data:image/jpeg;base64,'+jpeg
-    if(i===3||i===4){textures[11+i]=src;return}
-    const img=new Image()
-    img.src=src
-    await img.decode()
-    sheet.drawImage(img,0,(i>=5?i-2:i)*640,640,640)
-  })
-  printed.push((async()=>{
-    const near=new Image()
-    near.src=url('props/cam-near.jpg');await near.decode()
-    sheet.drawImage(near,0,5*640,640,640)
-  })())
+    if(i===3||i===4)textures[11+i]=src
+    else jobs.push([src,img=>sheet.drawImage(img,0,(i>=5?i-2:i)*tile,tile,tile)])
+  }
+  jobs.push([url('props/cam-near.jpg'),img=>sheet.drawImage(img,0,5*tile,tile,tile)])
   for(const [i,name] of ['fault','cam0','newspaper'].entries())textures[9+i]=url('props/'+name+'.jpg')
-  // The web and native versions share the apartment scans. A single array
-  // leaves room for the CCTV, prints and bedding on 16-sampler mobile GPUs.
   const array=g.TEXTURE_2D_ARRAY
   g.activeTexture(g.TEXTURE2)
   g.bindTexture(array,g.createTexture())
   const layerCount=12+(world.sheets?.length||0)
-  g.texStorage3D(array,11,g.RGBA8,1024,1024,layerCount)
+  g.texStorage3D(array,1+Math.log2(side),g.RGBA8,side,side,layerCount)
   g.uniform1i(uniform('finishes'),2)
-  const layers=Array.from({length:layerCount},async(_,i)=>{
-    const img=new Image()
-    img.src=i<12?url('props/finish-'+String(i).padStart(2,'0')+'.jpg'):'data:image/jpeg;base64,'+world.sheets[i-12]
-    await img.decode()
-    g.activeTexture(g.TEXTURE2)
-    g.texSubImage3D(array,0,0,0,i,1024,1024,1,g.RGBA,g.UNSIGNED_BYTE,img)
-  })
-  await Promise.all([...layers,...printed,...textures.map(async (src,i)=>{
-    const img=new Image()
-    img.src=src
-    await img.decode()
+  for(let i=0;i<layerCount;i++){
+    const src=i<12?url('props/finish-'+String(i).padStart(2,'0')+'.jpg'):'data:image/jpeg;base64,'+world.sheets[i-12]
+    jobs.push([src,img=>{
+      g.activeTexture(g.TEXTURE2)
+      g.texSubImage3D(array,0,0,0,i,side,side,1,g.RGBA,g.UNSIGNED_BYTE,fit(img,side))
+    }])
+  }
+  textures.forEach((src,i)=>jobs.push([src,img=>{
     g.activeTexture(g.TEXTURE0+i)
     g.bindTexture(g.TEXTURE_2D,g.createTexture())
-    g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,img)
+    g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,fit(img,640))
     mipmaps(i)
     if(i>=6){
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
     }
     g.uniform1i(uniform(samplers[i]),i)
-  })])
+  }]))
+  // Never hold all 28 decoded images at once. Mobile WebKit can reclaim
+  // each bitmap immediately after the copy, including on an interrupted load.
+  async function upload(){
+    while(jobs.length){
+      if(g.isContextLost())throw Error('WebGL interrupted')
+      const [src,write]=jobs.shift()
+      let image
+      try{
+        if(compact&&window.createImageBitmap){
+          const response=await fetch(src)
+          if(!response.ok)throw Error('Texture unavailable')
+          image=await createImageBitmap(await response.blob())
+        }else{
+          image=new Image()
+          image.src=src
+          await image.decode()
+        }
+        if(g.isContextLost())throw Error('WebGL interrupted')
+        write(image)
+      }catch(error){
+        jobs.length=0
+        throw error
+      }finally{
+        if(image?.close)image.close()
+        else image?.removeAttribute('src')
+      }
+    }
+  }
+  await Promise.all(Array.from({length:compact?2:6},upload))
+  small.width=small.height=0
   g.activeTexture(g.TEXTURE6)
   g.bindTexture(g.TEXTURE_2D,g.createTexture())
   g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,photos)
   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+  photos.width=photos.height=0
   mipmaps(6)
   g.uniform1i(uniform('prints'),6)
   g.activeTexture(g.TEXTURE2)
@@ -1381,12 +1422,13 @@ void main(){
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LEVEL,3)
     }
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,picture)
+    canvas.width=canvas.height=0
+    if(picture!==canvas)picture.removeAttribute('src')
     if(unit===4)g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
     mipmaps(unit)
     g.uniform1i(uniform(name),unit)
   }
-  const modest=navigator.deviceMemory<=4
-  const shadowSize=modest?384:640,mirrorSize=modest?256:448
+  const shadowSize=compact?384:640,mirrorSize=compact?256:448
   const mirrorID=uniform('mirrorID'),shadows=uniform('shadows')
   function offscreen(unit,size,depth){
     const fb=g.createFramebuffer(),tex=g.createTexture(),t=g.TEXTURE_2D
@@ -1544,14 +1586,33 @@ void main(){
 export async function roam(canvas,url,world,api){
   const g=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'})
   if(!g||!window.DecompressionStream)return null
-  const draw=await loadScene(g,url,world)
+  // Safari does not report deviceMemory. iPad may identify as a Mac.
+  const compact=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAgent)||
+    (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
+  let interrupted=false,stopOnLoss
+  function lost(){
+    if(interrupted)return
+    interrupted=true
+    stopOnLoss?.()
+    api.lost()
+  }
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost()},{once:true})
+  let draw
+  try{
+    draw=await loadScene(g,url,world,compact)
+    const code=g.getError()
+    if(interrupted||g.isContextLost()||code===g.OUT_OF_MEMORY){lost();return null}
+    if(code!==g.NO_ERROR)throw Error('WebGL setup '+code)
+  }catch(error){
+    if(interrupted||g.isContextLost()){lost();return null}
+    throw error
+  }
   const keys=new Set(),joy=document.querySelector('#stick'),knob=joy.firstElementChild
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
   const controls=new Set(['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'])
-  // The same two render budgets apply to phones and desktops. Draw the
-  // native still just once, without reallocating during short pauses in a pan.
-  const modest=navigator.deviceMemory<=4
-  const stillPixels=modest?4194304:6291456,travelPixels=modest?1048576:1572864
+  // A fixed backing store avoids allocating new color and depth surfaces
+  // on every stop and start. Desktop keeps the higher-resolution idle frame.
+  const stillPixels=compact?1048576:6291456,travelPixels=compact?stillPixels:1572864
   const maxSide=g.getParameter(g.MAX_RENDERBUFFER_SIZE)
   let refineAt=0,nextBreath=0,panned=false,lastSmoke=0
   let motionBudget=travelPixels,slowFrames=0,fastFrames=0,lastMotion=0
@@ -1646,7 +1707,7 @@ export async function roam(canvas,url,world,api){
   window.addEventListener('blur',reset)
   window.addEventListener('pagehide',reset)
   window.addEventListener('resize',()=>{dirty=true})
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=false;reset();api.lost()})
+  stopOnLoss=()=>{active=false;cancelAnimationFrame(ticket);stopCursor();reset()}
   const held=k=>+keys.has(k)
   function frame(now){
     if(!active)return
@@ -1722,7 +1783,7 @@ export async function roam(canvas,url,world,api){
     const native=Math.min(devicePixelRatio,maxSide/Math.max(width,height),Math.sqrt(stillPixels/(width*height)))
     // Adapt sustained motion only. Exclude first frames after a pause or idle,
     // and wait considerably longer before raising the budget to avoid flicker.
-    if(moving){
+    if(moving&&!compact){
       const gap=now-lastMotion
       if(gap<120&&lastMotion){
         slowFrames=gap>38?slowFrames+1:Math.max(0,slowFrames-1)
@@ -1739,8 +1800,10 @@ export async function roam(canvas,url,world,api){
     else if(now>=refineAt||travel===native)refineAt=0
     const ratio=refineAt?travel:native
     const w=Math.round(width*ratio),h=Math.round(height*ratio)
+    // Shrink first on rotation to avoid an intermediate long-side square.
+    if(h<canvas.height)canvas.height=h
     if(canvas.width!==w)canvas.width=w
-    if(canvas.height!==h)canvas.height=h
+    if(h>canvas.height)canvas.height=h
     // Restoring detail and the blanket's slow rise are graphics-only frames.
     // Never replay an investigation, autosave or room event to sharpen a still.
     if(cameraChanged){
@@ -1752,6 +1815,7 @@ export async function roam(canvas,url,world,api){
     draw(eye,front,right,up,A,B,api.lamp(),flags,1+.048*sin(now*.0022),smoke)
   }
   return {
+    compact,
     pose(){return {foot:foot.slice(),yaw,pitch}},
     enter(camera){
       refineAt=0

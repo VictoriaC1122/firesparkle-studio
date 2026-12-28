@@ -45,7 +45,8 @@ export function story(book,root,{play,back,done}){
     parent.append(e)
     return e
   }
-  const paper=!['voice','phone','pc'].includes(book.kind)
+  const memory=book.kind==='memory'
+  const paper=!memory&&!['voice','phone','pc'].includes(book.kind)
   const reader=add(root,'article','story-reader '+(paper?'story-paper':'story-voice'))
   const sheet=add(reader,'div','story-sheet')
   const heading=add(sheet,'div','story-heading')
@@ -92,11 +93,11 @@ export function story(book,root,{play,back,done}){
     number.textContent=pad(at+1)+'　/　'+pad(total)
     line.textContent=page.text
     actions.replaceChildren()
-    if(at+1<total)button('下一頁','next',()=>turn(at+1))
+    if(at+1<total)button(memory?'下一段':'下一頁','next',()=>turn(at+1))
     else if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))
     else if(book.action)button(book.action,'commit',()=>commit())
     else button('收起','close',back)
-    if(at>0)button('上一頁','prev',()=>turn(at-1))
+    if(at>0)button(memory?'上一段':'上一頁','prev',()=>turn(at-1))
     if(page.sound)button('重聽','replay',replay)
     if(at+1<total||book.action||book.choices)button('收起','close',back)
     select(0)
