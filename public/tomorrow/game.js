@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=06f049e4bc605ec3'
-import {roam,shortcuts,drawShortcut} from './roam.js?v=06f049e4bc605ec3'
+import {puzzle} from './puzzles.js?v=4ceb39b1af5cc83e'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=4ceb39b1af5cc83e'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=06f049e4bc605ec3'
+const url=path=>path+'?v=4ceb39b1af5cc83e'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -144,18 +144,25 @@ document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{
 })
 
 const parents=[]
-let captured=false,locking=false,unlockedAt=-1000
+let captured=false,locking=false,reclaim=false,unlockedAt=-1000
 const freeLook=()=>prefs.mouse&&mouseInput
 const wantsMouse=()=>freeLook()&&!document.hidden&&(mode==='walk'||!$('loading').hidden)
 function followMouse(){
-  if(!wantsMouse()||!$('world').requestPointerLock||locking||document.pointerLockElement)return
+  if(!wantsMouse()||!$('world').requestPointerLock||locking)return
+  if(document.pointerLockElement){
+    reclaim=!captured&&document.pointerLockElement===$('world')
+    return
+  }
+  reclaim=false
   locking=true
   try{
     $('world').requestPointerLock()?.catch(()=>{locking=false})
   }catch{locking=false}
 }
 function releaseMouse(){
-  captured=false
+  // The browser can grant the lock before it dispatches pointerlockchange.
+  // Never let the previous request block a quick close and reopen of the map.
+  captured=locking=reclaim=false
   $('walk').classList.remove('captured')
   if(document.pointerLockElement===$('world'))document.exitPointerLock()
 }
@@ -165,6 +172,7 @@ document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement===$('world')){
     if(!wantsMouse()){releaseMouse();return}
     captured=true
+    reclaim=false
     $('walk').classList.add('captured')
     $('look-tip').textContent='滑鼠轉頭'
   }else{
@@ -175,6 +183,7 @@ document.addEventListener('pointerlockchange',()=>{
       pauseMenu()
     }
     captured=false
+    if(reclaim)followMouse()
   }
 })
 // Some browsers require a fresh click after a cutscene or Esc.
