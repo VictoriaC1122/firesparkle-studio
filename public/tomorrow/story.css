@@ -109,3 +109,27 @@
 #content:has(.story-hush){padding:0;overflow:hidden}
 .story-reader.story-hush{width:100%;height:100%;margin:0;padding:0;display:grid;place-items:center;background:#fff;color:#000;cursor:pointer;outline:none}
 .story-hush .story-words{margin:0;font:clamp(24px,min(2.578125vw,4.583333vh),56px)/1.8 var(--serif);text-align:center}
+
+/* A voice in the room. Rest the controls below the subtitle. */
+#play[inert] #tools,#play[inert] #walk>:not(#world){visibility:hidden}
+#modal:has(.story-call){background:linear-gradient(#03060535 25%,#03060547 52%,#030605bf)}
+#modal:has(.story-call) header button,.story-call .story-actions button{
+  border:0;background:none;box-shadow:none;text-shadow:0 1px 4px #000,0 1px 10px #000;color:#e1dcd3
+}
+.story-reader.story-call{
+  margin:auto auto 6dvh;padding:0;max-width:900px;align-self:center;
+  text-align:center;color:#fff5de
+}
+.story-call .story-words{
+  margin:0;width:100%;font-size:clamp(21px,3vw,32px);line-height:1.62;
+  text-shadow:0 1px 4px #000,0 2px 12px #000,0 0 24px #000;
+  text-wrap:balance
+}
+.story-call .story-actions{margin-top:clamp(24px,8dvh,70px);gap:6px}
+.story-call .story-actions button{min-width:72px;flex:0 1 auto;min-height:46px;padding:.38em .72em}
+.story-call .story-actions button.chosen{color:#ffd693;text-decoration:underline;text-underline-offset:.44em}
+@media(max-height:520px){
+  .story-reader.story-call{margin-bottom:0}
+  .story-call .story-actions{margin-top:16px}
+  .story-call .story-words{font-size:21px}
+}

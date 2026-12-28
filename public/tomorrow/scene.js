@@ -91,8 +91,6 @@ export function scene(world,state,H,D){
       draw['shirt'+i]={axisYaw,turn:[0,0,fx.shirtTilt[i]]}
       if(i<2)draw['sleeve'+i]={axisYaw,turn:[0,0,fx.sleeveTilt[i]],scale:[1,fx.sleeveScale[i],1]}
     }
-    draw.childPair={visible:!!fx.opacity.child_pair}
-    draw.childAlone={visible:!!fx.opacity.child_alone}
     draw.phoneWire={visible:!F.door_echo}
     draw.copper={visible:!!F.door_echo}
     const opened=!!F.box&&!F.box_closed
@@ -104,7 +102,7 @@ export function scene(world,state,H,D){
       const g=groups[id],def=draw[id]||{}
       const m=transform(g.at,def,matrices[g.parent])
       m[12]*=fx.opacity[id]??1
-      if(id==='boxInside'&&(!F.box||F.box_closed)||id==='mapRanges'&&F.map_found)m[12]=0
+      if(id==='boxInside'&&(!F.box||F.box_closed))m[12]=0
       m[13]=reflect[id]||0
       if(id==='wet_fold'){
         m[14]=squeeze
@@ -125,6 +123,12 @@ export function scene(world,state,H,D){
   function probe(eye,front){
     const rays=[[...eye,...front]]
     let nearest=2.47,note=''
+    // The moving door is not among the static inquiry bounds. Stop the
+    // generic inspection ray at the closed leaf as well as blocking entry.
+    if(!F.spring_open&&eye[1]<2.85&&eye[0]>=-1.018&&front[0]<0){
+      const t=(-1.18-eye[0])/front[0],z=eye[2]+t*front[2]
+      if(z>1.097&&z<2.178)nearest=min(nearest,t)
+    }
     outer:for(let i=0;i<pieces.length;i+=18){
       const group=pieces[i+1]
       if(group&&(!byId[group][12]||byId[group][13]))continue

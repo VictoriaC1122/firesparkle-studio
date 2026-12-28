@@ -249,7 +249,7 @@ export function household({world,state,mark,say,play,read,popup,button,add,back,
   function visible(key){
     if(key==='open_fridge')return true
     if(key==='service_receipt'||key==='fridge')return !F.open_fridge
-    if(food.includes(key)||key==='ice_tub'||key==='pickle_jar')return !!F.open_fridge
+    if(food.includes(key)||key==='ice_tub'||key==='ice_bag'||key==='pickle_jar')return !!F.open_fridge
     if(key==='curd')return !!F.open_fridge&&!!F.pickle_aside
     if(key==='bath_curtain')return false // caught by the moving cloth plane instead
     if(key==='bath_drain'&&atEye){
@@ -275,6 +275,7 @@ export function household({world,state,mark,say,play,read,popup,button,add,back,
     if(busy>0||id!=='bath_curtain'&&!visible(id))return true
     const pos=world.rig?.point(id)||points[id]
     if(food.includes(id)||id==='curd'){pantry(id);return true}
+    if(id==='ice_bag'){say(world.lines.ice_bag);return true}
     if(id==='fridge'||id==='service_receipt'){read(id);return true}
     if(settings.includes(id)){touch(settings.indexOf(id));return true}
     switch(id){
@@ -342,6 +343,7 @@ export function household({world,state,mark,say,play,read,popup,button,add,back,
       update()
     }
     draw.fridge_door={turn:[0,moving.open_fridge,0]}
+    draw.ice_bag={visible:visible('ice_bag')}
     draw.pickle_bottle={move:[0,0,.184*moving.pickle_aside]}
     draw.rice_lid={move:[0,.201*moving.rice,0]}
     draw.ice_lid={move:[0,.216*moving.ice_tub,0]}

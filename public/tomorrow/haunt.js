@@ -82,18 +82,16 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
   const spatial=(id,at,db,reach)=>emit('return_'+id,db,at,1,reach)
   let voice=null,gasp=-1,silence=0,startled=0,delayed='',delay=0,protectedTime=0,reaction=''
   const discoveries=[]
-  function showLine([text,hold,sound]){
+  function showLine([text,hold]){
     beats.length=0
     const spoken=text===who||text===noTouch
     reaction=spoken?text:''
     protectedTime=spoken?hold:min(hold,clamp(.64+.108*text.length,1.44,3))
-    if(sound==='i_solo')protectedTime=max(protectedTime,1.94)
     say(text,hold*1000)
     if(spoken){delayed=text;delay=.46}
-    else if(sound){voice?.stop();voice=emit(sound,-6)}
   }
-  function discoverLine(text,hold=2.42,sound=''){
-    const cue=[text,hold,sound]
+  function discoverLine(text,hold=2.42){
+    const cue=[text,hold]
     if(protectedTime<=0)showLine(cue)
     else if(text!==reaction&&!discoveries.some(row=>row[0]===text))discoveries.push(cue)
   }
@@ -444,13 +442,6 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       if(passing>3.25)passing=-1
       dirty=true
     }
-    for(const id of ['child_pair','child_alone']){
-      if(!F[id+'_answer']||F[id+'_seen']||F.last_memory)continue
-      const key=id+'_timer'
-      if((state[key]||0)>3.82){
-        delete state[key];flag(id+'_seen');startle(id)
-      }else state[key]=(state[key]||0)+dt
-    }
   }
 
   // game.gd: events, haunt, discover. "Noticed" and "visible" are
@@ -481,8 +472,6 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     opacity('sleeve0',F.tap);opacity('sleeve1',F.tap)
     opacity('bath_echo',state.waterDelay>0&&.84-state.waterDelay>.087&&.84-state.waterDelay<.79)
     opacity('seam',seam>=0&&!F.spring_open)
-    opacity('child_pair',!F.child_pair_seen&&!F.last_memory)
-    opacity('child_alone',!F.child_alone_seen&&!F.last_memory)
     opacity('table_shadow',disturbances.empty>=.46&&!memory)
     shadow('empty',F.diary&&!memory)
     shadow('unknown',F.loop&&!F.news)
@@ -835,7 +824,6 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     fx.chairPull=F.chair_shift?1:0;fx.chairTurn=F.table_return?1:0
     fx.fridgeGap=F.fridge_gap&&!F.open_fridge?.107:0;fx.cabinetGap=F.cabinet_gap?.161:0
     dwell.cabinet=dwell.fridge=0
-    delete state.child_pair_timer;delete state.child_alone_timer
     o.passing=0;fx.dot=1;visible()
     dirty=true
   }

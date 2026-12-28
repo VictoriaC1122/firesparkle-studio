@@ -2,18 +2,16 @@
 const vs=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
-layout(location=1) in vec3 n;
-layout(location=2) in vec4 rgba;
-layout(location=3) in float joint;
-layout(location=4) in float part;
+layout(location=1) in ivec4 packedNormal;
+layout(location=2) in uvec4 paint;
 uniform highp sampler2D movement;
 uniform int reflected;
 uniform float recoil;
 flat out float opacity;
 uniform vec3 gate,boxPivot;
 uniform vec2 angles;
-uniform bvec4 reveal;
-uniform bvec3 remembered;
+uniform bvec3 reveal;
+uniform bool remembered;
 uniform vec3 eye,axis,up,front;
 uniform vec2 view;
 uniform vec3 frustum;
@@ -42,9 +40,11 @@ float support(vec2 q){
 }
 
 void main(){
+  vec4 rgba=vec4(paint);
+  float joint=float(packedNormal.w&255),part=float(packedNormal.w>>8);
   kind=int(rgba.w);
   vec3 p=pos;
-  normal=normalize(n);
+  normal=normalize(vec3(packedNormal.xyz));
   opacity=1.;
   if(part>.5){
     int id=int(part);
@@ -84,9 +84,8 @@ void main(){
     mat2 turn=mat2(cos(angles.y),sin(angles.y),-sin(angles.y),cos(angles.y));
     p.xy=boxPivot.xy+turn*(p.xy-boxPivot.xy);
     normal.xy=turn*normal.xy;
-  }else if((joint==3.&&!reveal.x)||(joint==4.&&!reveal.y)||(joint==5.&&!reveal.z)||(joint==6.&&!reveal.w)
-    ||(joint==7.&&remembered.x)||(joint==8.&&!remembered.x)
-    ||(joint==9.&&remembered.y)||(joint==10.&&remembered.z)){
+  }else if((joint==3.&&!reveal.x)||(joint==4.&&!reveal.y)||(joint==5.&&!reveal.z)
+    ||(joint==6.&&remembered)||(joint==7.&&!remembered)){
     gl_Position=vec4(2.,2.,2.,1.);return;
   }
   // Bits 4 and 5 identify the movable chest and the papers underneath.
@@ -313,12 +312,15 @@ void main(){
     return;
   }
   if(kind>=10&&kind<=12){
-    base=texture(prints,vec2(albedo.x,(clamp(albedo.y,.003,.997)+float(kind-10))/6.)).rgb;
+    base=texture(prints,vec2(albedo.x,(clamp(albedo.y,.003,.997)+float(kind-10))/8.)).rgb;
+  }else if(kind==220||kind==221){
+    vec2 uv=clamp(albedo.xy,.005,.995);
+    base=texture(prints,vec2(uv.x,(uv.y+float(kind-214))/8.)).rgb;
   }
   if(kind==250){
     vec2 uv=clamp(albedo.xy,vec2(.004),vec2(.996));
     if(changes.x>.5)uv.x=.504+.492*uv.x;
-    base=texture(prints,vec2(uv.x,(uv.y+3.+changes.x)/6.)).rgb;
+    base=texture(prints,vec2(uv.x,(uv.y+3.+changes.x)/8.)).rgb;
   }
   if(kind==10){
     float f=smoothstep(.22,.68,phase.z);
@@ -328,7 +330,7 @@ void main(){
     crack=max(crack,fissure(t,vec2(.403,.581),vec2(.687,.493),f)*smoothstep(.64,.91,f));
     crack=max(crack,fissure(t,hit,vec2(.019,.806),f));
     base=mix(base,vec3(.84,.82,.76),crack*.59*f);
-  }else if(kind==11||kind==12){
+  }else if(kind==11||kind==12||kind==220||kind==221){
     gloss=.19;
   }else if(kind==13){
     // No footage on the screen before the player recovers the cache.
@@ -342,7 +344,7 @@ void main(){
       float speck=fract(52.982*fract(dot(floor(screen*vec2(212.,112.)),vec2(.06711056,.00583715))))-.5;
       feed=vec3(.82,.87,.84)*(.143+snow*.39+line+.144*speck);
     }
-    if(changes.z>0.)feed=mix(feed,texture(prints,vec2(screen.x,(screen.y+5.)/6.)).rgb,changes.z);
+    if(changes.z>0.)feed=mix(feed,texture(prints,vec2(screen.x,(screen.y+5.)/8.)).rgb,changes.z);
     pixel=vec4(feed*.75+vec3(.012,.031,.035),1.);
     return;
   }else if(kind==14){
@@ -787,7 +789,7 @@ export function walk(blocks,point,dx,dz,flags,angle=flags.door_ajar?1.56:0){
       :a>.80 && b>=-.59 && b<2.44 ? (a<2.795?rise:3-rise) : (y>1.5?3:0)
     if(Math.abs(floor-y)>.28)return
     if(a< -1.018&&x>=-1.018){
-      if(!floor&&!flags.spring_open&&b>-.79&&b<3.5)return
+      if(!floor&&!(flags.spring_open&&flags.spring_key)&&b> -1.13&&b<3.57)return
       if(floor===3&&b> -3.46&&b<3.57&&!flags[b>1.59?'parents_open':'sister_open'])return
     }
     if(floor===3&&!flags.wash_open&&a>1.178&&x<=1.178&&b> -3.46&&b<-.65)return
@@ -816,9 +818,9 @@ function roomAt([x,y,z],previous){
     if(x>0&&z< -5.91)return 'laundry'
     return 'hall'
   }
-  if(inside('spring')&&z>-.81&&z<3.57)return 'spring'
+  if(inside('spring')&&z> -1.13&&z<3.57)return 'spring'
   if(x>1.34&&z<-.6&&z> -3.46)return 'bathroom'
-  if(z< -2.35||x< -1.18&&z<-.81)return 'kitchen'
+  if(z< -2.35)return 'kitchen'
   if(z<3.57)return x>.79&&z>=2.44?'landing':'passage'
   if(Math.abs(x)<1.244&&z>5.29)return 'foyer'
   if(x< -1.11&&z<5.13||x>1.24)return 'living'
@@ -859,14 +861,14 @@ export function sight(foot,front,right,up,A,B,world,flags,previous,height=1.568)
   for(const [id,[,size,range,group]] of Object.entries(world.hits)){
     if(id==='bath_curtain'||D?.ids.includes(id)&&!D.visible(id))continue
     const door=['parents','wash','sister','spring'].includes(id)
-    const child=id==='child_pair'||id==='child_alone'
-    if(door&&flags[id+'_open']||child&&(x>=-1.19||flags.last_memory||flags[id+'_answer']||flags[id+'_seen']))continue
-    if(['hanger','flashlight','map_found','push','tap','news_bits'].includes(id)&&flags[id])continue
+    if(door&&flags[id+'_open'])continue
+    if(['hanger','flashlight','push','tap','news_bits'].includes(id)&&flags[id])continue
     if(id==='desk_coins'&&!flags.desk_change||id==='diary'&&!flags.push||id==='parents_bed'&&flags.bed_touched||
        id==='entry'&&flags.door_ajar||id==='under_table'&&height>1||id==='box'&&inside||
        (id==='close_lid'||group==='boxInside')&&!inside||id==='fold_corner'&&flags.box_clothes_folded)continue
     const at=rig?rig.point(id):p[id]
     if(!at)continue
+    if(!flags.spring_open&&x>=-1.018&&at[0]<-1.25&&at[1]<2.85&&at[2]> -1.13&&at[2]<3.57)continue
     const a=at[0]-x,b=at[1]-eye[1],c=at[2]-z,dist=hypot(a,b,c)
     if(dist>range||dist<.02||door&&front[0]*Math.sign(a)<.4)continue
     if(rig&&(id==='spring_plate'||id==='mingri_plate')){
@@ -878,10 +880,6 @@ export function sight(foot,front,right,up,A,B,world,flags,previous,height=1.568)
     let radius=size+.044*dist
     if(!flags[id]&&['diary','letter','monitor','mother_coat','warning','lining','registered_log','appliance_plate','service_receipt'].includes(id))radius+=.055
     let score=hypot(a-dot*front[0],b-dot*front[1],c-dot*front[2])/radius
-    if(child&&flags.crouch){
-      const t=dot+.285*front[1],off=hypot(a-t*front[0],b+.285-t*front[1],c-t*front[2])
-      if(t>0&&off<.205)score=Math.min(score,.63*off)
-    }
     if(score>best)continue
     if(id==='bath_drain'){
       const t=(3.605-at[1])/Math.max(.01,-b)
@@ -1025,124 +1023,64 @@ function terminals(canvas,world){
 
 // Keep the decompressed geometry and triangle sort buffers out of the
 // renderer closure. They can be collected before the first image decode.
+// A single request per asset, with independent records. No full-size
+// decompressed response or runtime triangle sorting on the phone.
+async function records(path,entries,consume){
+  const response=await fetch(path)
+  if(!response.ok||!response.body)throw Error('Scene data unavailable')
+  const reader=response.body.getReader()
+  let rest=new Uint8Array(0)
+  try{
+    for(const entry of entries){
+      const n=entry.length
+      if(!Number.isSafeInteger(n)||n<=0||n>2097152)throw Error('Invalid scene record')
+      const bytes=new Uint8Array(n)
+      for(let at=0;at<n;){
+        if(!rest.length){
+          const next=await reader.read()
+          if(next.done)throw Error('Incomplete scene data')
+          rest=next.value
+        }
+        const count=Math.min(rest.length,n-at)
+        bytes.set(rest.subarray(0,count),at)
+        rest=rest.subarray(count)
+        at+=count
+      }
+      await consume(entry,bytes)
+    }
+    if(rest.length||!(await reader.read()).done)throw Error('Unexpected scene data')
+  }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+}
+
 async function uploadGeometry(g,url,world){
-  const response=await fetch(url('house.bin'))
-  if(!response.ok)throw Error('house.bin')
-  const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [size,count]=new Uint32Array(data,0,2)
-  if(data.byteLength!==8+size*28+count*4)throw Error('house format')
-  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
-  // Each ink outline in remnants.gd is a strip of paired vertices.
-  // Reuse its redundant black RGB channels for the native (side,height)
-  // coordinates. Nothing is added to the download or vertex stride.
-  const paints=new Uint8Array(data,8+24*size,4*size)
-  function inkStrip(start,count,kind){
-    for(let i=0;i<count;i++){
-      const k=4*(start+i)
-      paints[k]=i%2*255
-      paints[k+1]=Math.round(255*Math.floor(i/2)/(count/2-1))
-      paints[k+3]=kind
-    }
-  }
-  for(const key of ['childPair','childAlone','trail','empty','shade','unknown','father','mother',
-      'glass_hand','missing','bath_echo','seated_memory','standing_memory','passing']){
-    const pieces=key==='childPair'?2:1
-    for(const [start,count] of world.pivots[key].ranges){
-      const size=count/pieces
-      for(let i=0;i<pieces;i++)inkStrip(start+i*size,size,251)
-    }
-  }
-  for(let i=0;i<size;i++){
-    const kind=paints[4*i+3]
-    if(kind!==192&&kind!==193)continue
-    const start=i
-    while(i+1<size&&paints[4*(i+1)+3]===kind)i++
-    inkStrip(start,i+1-start,kind)
-  }
-  g.bufferData(g.ARRAY_BUFFER,new Uint8Array(data,8,28*size),g.STATIC_DRAW)
-  for(let i=0;i<3;i++){
-    g.enableVertexAttribArray(i)
-    g.vertexAttribPointer(i,i===2?4:3,i===2?g.UNSIGNED_BYTE:g.FLOAT,false,0,12*i*size)
-  }
-  const parts=new Uint8Array(size)
-  for(const part of Object.values(world.pivots).sort((a,b)=>a.index-b.index))
-    for(const [start,count] of part.ranges)parts.fill(part.index,start,start+count)
-  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
-  g.bufferData(g.ARRAY_BUFFER,parts,g.STATIC_DRAW)
-  g.enableVertexAttribArray(4)
-  g.vertexAttribPointer(4,1,g.UNSIGNED_BYTE,false,0,0)
-  const joints=new Uint8Array(size)
-  for(const [id,key] of ['entryRanges','boxLid','boxInside','boxCorner','boxKey','mapRanges','phoneWire','copper','childPair','childAlone'].entries())
-    for(const [start,count] of world[key]||[])joints.fill(id+1,start,start+count)
-  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
-  g.bufferData(g.ARRAY_BUFFER,joints,g.STATIC_DRAW)
-  g.enableVertexAttribArray(3)
-  g.vertexAttribPointer(3,1,g.UNSIGNED_BYTE,false,0,0)
-  // Batch by floor and lateral zone. Count first, then scatter directly into
-  // one typed buffer instead of growing JS arrays for millions of indices.
-  const groups=new Map(),pos=new Float32Array(data,8,3*size),indices=new Uint32Array(data,8+28*size,count)
-  const batches=[],owner=new Uint16Array(count/3)
-  for(let i=0;i<count;i+=3){
-    const j=indices[i]*3,k=indices[i+1]*3,l=indices[i+2]*3
-    const x0=Math.min(pos[j],pos[k],pos[l]),x1=Math.max(pos[j],pos[k],pos[l])
-    const y0=Math.min(pos[j+1],pos[k+1],pos[l+1]),y1=Math.max(pos[j+1],pos[k+1],pos[l+1])
-    const z0=Math.min(pos[j+2],pos[k+2],pos[l+2]),z1=Math.max(pos[j+2],pos[k+2],pos[l+2])
-    const type=paints[4*indices[i]+3]
-    // A long wall or slab must not enlarge the bounds of every nearby prop.
-    // Use 2 m cells by the triangle bounds' midpoint; floors are 3 m apart.
-    const floor=(y0+y1)*.5>=2.94?256:0
-    // Keep adjoining wall faces together so turning in a doorway cannot
-    // reverse the paint order of coplanar plaster and hall trim.
-    const structure=type===7||type===233||x1-x0>.9||z1-z0>.9
-    let group=floor+(structure?128:Math.floor((x0+x1)/4)+16*Math.floor((z0+z1)/4))
-    if(type>=239&&type<=241)group='labels'
-    else if(joints[indices[i]]===1||joints[indices[i]]===2)group='hinges'
-    else if(parts[indices[i]])group='p'+parts[indices[i]]
-    else if(type===8)group='quilt'
-    else if(type>=16&&type<32)group='chest'
-    else if(type>=64&&type<192)group='shoes'
-    let b=groups.get(group)
-    if(!b){
-      b={low:[99,99,99],high:[-99,-99,-99],id:batches.length,n:0,group}
-      groups.set(group,b);batches.push(b)
-    }
-    owner[i/3]=b.id
-    b.n+=3
-    const lo=b.low,hi=b.high
-    lo[0]=Math.min(lo[0],x0);hi[0]=Math.max(hi[0],x1)
-    lo[1]=Math.min(lo[1],y0);hi[1]=Math.max(hi[1],y1)
-    lo[2]=Math.min(lo[2],z0);hi[2]=Math.max(hi[2],z1)
-  }
-  // Inflation in metres covers all poses, including the closed door and the raised quilt.
-  const motion={door:1.9,quilt:1.2,chest:.81,shoes:.55,hinges:1.6}
-  let offset=0
-  for(const b of batches){
-    b.center=b.low.map((v,k)=>(v+b.high[k])/2)
-    const pad=b.group==='p'+world.pivots.trail.index?16:String(b.group).startsWith('p')?1.86:motion[b.group]||.01
-    b.half=b.high.map((v,k)=>v-b.center[k]+pad)
-    b.r=hypot(...b.half)
-    b.offset=offset*4
-    b.next=offset
-    offset+=b.n
-  }
-  const sorted=new Uint32Array(count)
-  for(let i=0;i<count;i+=3){
-    const b=batches[owner[i/3]],j=b.next
-    sorted[j]=indices[i];sorted[j+1]=indices[i+1];sorted[j+2]=indices[i+2]
-    b.next+=3
-  }
-  // One translucent pass after opaque geometry keeps the tiny letters sharp
-  // without disabling early depth rejection on the rest of the apartment.
-  const labels=groups.get('labels')
-  if(labels)batches.splice(labels.id,1)
-  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
-  g.bufferData(g.ELEMENT_ARRAY_BUFFER,sorted,g.STATIC_DRAW)
+  const batches=[],labels=[]
+  await records(url('mesh.bin'),world.mesh,async(page,bytes)=>{
+    if(g.isContextLost())throw Error('WebGL interrupted')
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const data=await new Response(stream).arrayBuffer()
+    const stride=24,start=page.vertices*stride
+    if(data.byteLength!==start+2*page.indices||data.byteLength>2097152)throw Error('Invalid mesh page')
+    const vao=g.createVertexArray()
+    g.bindVertexArray(vao)
+    g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+    g.bufferData(g.ARRAY_BUFFER,new Uint8Array(data,0,start),g.STATIC_DRAW)
+    for(let i=0;i<3;i++)g.enableVertexAttribArray(i)
+    g.vertexAttribPointer(0,3,g.FLOAT,false,stride,0)
+    g.vertexAttribIPointer(1,4,g.SHORT,stride,12)
+    g.vertexAttribIPointer(2,4,g.UNSIGNED_BYTE,stride,20)
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,start),g.STATIC_DRAW)
+    for(const range of page.ranges)(range.labels?labels:batches).push({...range,vao})
+    g.bindVertexArray(null)
+  })
   return {batches,labels}
 }
 
-async function loadScene(g,url,world,compact){
+async function loadScene(g,url,world,compact,safe,stage){
   const {blocks,prints}=world
+  stage('mesh')
   const {batches,labels}=await uploadGeometry(g,url,world)
+  stage('shaders')
   if(g.isContextLost())throw Error('WebGL interrupted')
   // cinders.gdshader. The same 590 seeded particles as the packaged
   // chapter, in world space, with their own depth-tested translucent pass.
@@ -1234,104 +1172,87 @@ void main(){
   // Use trilinear filtering instead of WebGL's nearest-texel mip default.
   // One extra sample along oblique floors, prints and fabrics is enough.
   const aniso=g.getExtension('EXT_texture_filter_anisotropic')
-  const taps=aniso?Math.min(2,g.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
+  const taps=aniso&&!compact?Math.min(2,g.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1
   function mipmaps(unit){
     g.generateMipmap(g.TEXTURE_2D)
     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
     if(taps>1&&(unit===1||unit===2||unit===3||unit>=6&&unit<=8||unit>=11))
       g.texParameterf(g.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,taps)
   }
-  // One photo sheet leaves two of WebGL 2's 16 units for mirrors and shadows.
-  const tile=compact?320:640,side=compact?512:1024
-  const photos=document.createElement('canvas')
-  photos.width=tile;photos.height=6*tile
-  const sheet=photos.getContext('2d')
-  const small=document.createElement('canvas')
-  const resize=small.getContext('2d')
-  // Upload before yielding so every job can share one scaling surface.
-  function fit(img,limit){
-    if(!compact||Math.max(img.width,img.height)<=limit)return img
-    const factor=limit/Math.max(img.width,img.height)
-    const w=Math.round(img.width*factor),h=Math.round(img.height*factor)
-    if(small.width!==w)small.width=w
-    if(small.height!==h)small.height=h
-    resize.drawImage(img,0,0,w,h)
-    return small
-  }
-  const jobs=[]
-  for(const [i,jpeg] of prints.entries()){
-    const src='data:image/jpeg;base64,'+jpeg
-    if(i===3||i===4)textures[11+i]=src
-    else jobs.push([src,img=>sheet.drawImage(img,0,(i>=5?i-2:i)*tile,tile,tile)])
-  }
-  jobs.push([url('props/cam-near.jpg'),img=>sheet.drawImage(img,0,5*tile,tile,tile)])
-  for(const [i,name] of ['fault','cam0','newspaper'].entries())textures[9+i]=url('props/'+name+'.jpg')
+  stage('textures')
   const array=g.TEXTURE_2D_ARRAY
+  const side=compact?world.surfaces.side:1024
   g.activeTexture(g.TEXTURE2)
   g.bindTexture(array,g.createTexture())
-  const layerCount=12+(world.sheets?.length||0)
-  g.texStorage3D(array,1+Math.log2(side),g.RGBA8,side,side,layerCount)
+  g.texStorage3D(array,1+Math.log2(side),g.RGBA8,side,side,15)
   g.uniform1i(uniform('finishes'),2)
-  for(let i=0;i<layerCount;i++){
-    const src=i<12?url('props/finish-'+String(i).padStart(2,'0')+'.jpg'):'data:image/jpeg;base64,'+world.sheets[i-12]
-    jobs.push([src,img=>{
-      g.activeTexture(g.TEXTURE2)
-      g.texSubImage3D(array,0,0,0,i,side,side,1,g.RGBA,g.UNSIGNED_BYTE,fit(img,side))
-    }])
-  }
-  textures.forEach((src,i)=>jobs.push([src,img=>{
-    g.activeTexture(g.TEXTURE0+i)
+  function upload({unit,layer},img){
+    if(g.isContextLost())throw Error('WebGL interrupted')
+    g.activeTexture(g.TEXTURE0+unit)
+    if(unit===2){
+      g.texSubImage3D(array,0,0,0,layer,side,side,1,g.RGBA,g.UNSIGNED_BYTE,img)
+      return
+    }
     g.bindTexture(g.TEXTURE_2D,g.createTexture())
-    g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,fit(img,640))
-    mipmaps(i)
-    if(i>=6){
+    g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,img)
+    mipmaps(unit)
+    if(unit>=6){
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
       g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
     }
-    g.uniform1i(uniform(samplers[i]),i)
-  }]))
-  // Never hold all 28 decoded images at once. Mobile WebKit can reclaim
-  // each bitmap immediately after the copy, including on an interrupted load.
-  async function upload(){
-    while(jobs.length){
-      if(g.isContextLost())throw Error('WebGL interrupted')
-      const [src,write]=jobs.shift()
-      let image
-      try{
-        if(compact&&window.createImageBitmap){
-          const response=await fetch(src)
-          if(!response.ok)throw Error('Texture unavailable')
-          image=await createImageBitmap(await response.blob())
-        }else{
-          image=new Image()
-          image.src=src
-          await image.decode()
-        }
-        if(g.isContextLost())throw Error('WebGL interrupted')
-        write(image)
-      }catch(error){
-        jobs.length=0
-        throw error
-      }finally{
-        if(image?.close)image.close()
-        else image?.removeAttribute('src')
-      }
-    }
+    g.uniform1i(uniform(samplers[unit]),unit)
   }
-  await Promise.all(Array.from({length:compact?2:6},upload))
-  small.width=small.height=0
-  g.activeTexture(g.TEXTURE6)
-  g.bindTexture(g.TEXTURE_2D,g.createTexture())
-  g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,photos)
-  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
-  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
-  photos.width=photos.height=0
-  mipmaps(6)
-  g.uniform1i(uniform('prints'),6)
+  async function readImage(src,write){
+    const img=new Image()
+    try{img.src=src;await img.decode();write(img)}
+    finally{img.removeAttribute('src')}
+  }
+  if(compact){
+    // Only GPU-sized images reach a phone. Decode serially, without a
+    // resampling canvas, a full-size photo atlas or any base64 data URLs.
+    await records(url('surfaces.bin'),world.surfaces.images,async(entry,bytes)=>{
+      if(g.isContextLost())throw Error('WebGL interrupted')
+      const blob=new Blob([bytes],{type:'image/jpeg'})
+      if(window.createImageBitmap){
+        const bitmap=await createImageBitmap(blob)
+        try{upload(entry,bitmap)}finally{bitmap.close()}
+      }else{
+        const src=URL.createObjectURL(blob)
+        try{await readImage(src,img=>upload(entry,img))}finally{URL.revokeObjectURL(src)}
+      }
+    })
+  }else{
+    const tile=Math.min(640,Math.floor(g.getParameter(g.MAX_TEXTURE_SIZE)/8))
+    const photos=document.createElement('canvas')
+    photos.width=tile;photos.height=8*tile
+    const sheet=photos.getContext('2d')
+    const jobs=[]
+    for(const [i,jpeg] of prints.entries()){
+      const src='data:image/jpeg;base64,'+jpeg
+      if(i===3||i===4)textures[11+i]=src
+      else jobs.push([src,img=>sheet.drawImage(img,0,(i>=7?i-1:i>=5?i-2:i)*tile,tile,tile)])
+    }
+    jobs.push([url('props/cam-near.jpg'),img=>sheet.drawImage(img,0,5*tile,tile,tile)])
+    for(const [i,name] of ['fault','cam0','newspaper'].entries())textures[9+i]=url('props/'+name+'.jpg')
+    for(let i=0;i<15;i++){
+      const src=i<12?url('props/finish-'+String(i).padStart(2,'0')+'.jpg'):'data:image/jpeg;base64,'+world.sheets[i-12]
+      jobs.push([src,img=>upload({unit:2,layer:i},img)])
+    }
+    textures.forEach((src,unit)=>jobs.push([src,img=>upload({unit},img)]))
+    async function worker(){
+      try{while(jobs.length)await readImage(...jobs.shift())}
+      catch(error){jobs.length=0;throw error}
+    }
+    try{
+      await Promise.all(Array.from({length:6},worker))
+      upload({unit:6},photos)
+    }finally{photos.width=photos.height=0}
+  }
   g.activeTexture(g.TEXTURE2)
   g.generateMipmap(array)
   g.texParameteri(array,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
   if(taps>1)g.texParameterf(array,aniso.TEXTURE_MAX_ANISOTROPY_EXT,taps)
+  stage('lighting')
   // Four million R8 cells at 16 samples/metre. Mips measure how much
   // furniture and masonry shelter a surface from the overall room light.
   const occ=new Uint8Array(160*100*256),T=g.TEXTURE_3D
@@ -1484,8 +1405,8 @@ void main(){
     g.uniform3fv(locs[14],world.boxPivot||[0,0,0])
     g.uniform2f(locs[15],world.entryTurn||0,world.boxTurn||0)
     const inside=flags.box&&!flags.box_closed
-    g.uniform3i(locs[17],flags.door_echo?1:0,flags.child_pair_seen||flags.last_memory?1:0,flags.child_alone_seen||flags.last_memory?1:0)
-    g.uniform4i(locs[16],inside?1:0,inside&&!flags.box_clothes_folded?1:0,inside&&flags.lining&&!flags.spring_key?1:0,flags.map_found?0:1)
+    g.uniform1i(locs[17],flags.door_echo?1:0)
+    g.uniform3i(locs[16],inside?1:0,inside&&!flags.box_clothes_folded?1:0,inside&&flags.lining&&!flags.spring_key?1:0)
     g.uniform4f(locs[5],lamp?fx.torch:0,world.chestShift??+!!flags.push,flags.occupied?1+.1*fx.bedRise:0,flags.answered?1:0)
     g.uniform1f(locs[6],flags.loop?1:0)
     g.uniform1i(locs[7],flags.cache?1:0)
@@ -1513,14 +1434,19 @@ void main(){
       }
     }
     batches.sort((a,b)=>a.depth-b.depth)
-    for(const b of batches)if(b.show)g.drawElements(g.TRIANGLES,b.n,g.UNSIGNED_INT,b.offset)
+    let vao=null
+    function submit(b){
+      if(vao!==b.vao){vao=b.vao;g.bindVertexArray(vao)}
+      g.drawElements(g.TRIANGLES,b.n,g.UNSIGNED_SHORT,b.offset)
+    }
+    for(const b of batches)if(b.show)submit(b)
     if(depth)return
     const ashLevel=flags.news&&motes?clamp((f*f*(3-2*f)-.044)/.576,0,1):0
-    if(labels||ashLevel){
+    if(labels.length||ashLevel){
       g.enable(g.BLEND)
       g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
       g.depthMask(false)
-      if(labels)g.drawElements(g.TRIANGLES,labels.n,g.UNSIGNED_INT,labels.offset)
+      for(const b of labels)submit(b)
       if(ashLevel){
         g.useProgram(flakes);g.bindVertexArray(ashVao)
         axes.forEach((v,i)=>g.uniform3fv(ash[i],v))
@@ -1542,7 +1468,7 @@ void main(){
     g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,rows,g.RGBA,g.FLOAT,world.rig.pixels)
     // Match the torch's hand offset. Its depth pass uses the same animated
     // positions as the colour pass, including the door, quilt and slippers.
-    if(lamp&&shadow.fb){
+    if(lamp&&shadow.fb&&!safe){
       const grip=eye.map((x,i)=>x+.092*right[i]-.086*up[i]+.052*front[i])
       g.useProgram(depthProgram)
       g.bindFramebuffer(g.FRAMEBUFFER,shadow.fb)
@@ -1553,7 +1479,7 @@ void main(){
       g.disable(g.POLYGON_OFFSET_FILL)
       g.useProgram(program)
     }
-    g.uniform1i(shadows,shadow.fb?1:0)
+    g.uniform1i(shadows,shadow.fb&&!safe?1:0)
     // Only the nearest mirror in the player's room can be visible. Place
     // the reflected eye behind the silvering and clip at the glass itself.
     let activeMirror=0
@@ -1586,10 +1512,8 @@ void main(){
 export async function roam(canvas,url,world,api){
   const g=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'})
   if(!g||!window.DecompressionStream)return null
-  // Safari does not report deviceMemory. iPad may identify as a Mac.
-  const compact=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAgent)||
-    (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
-  let interrupted=false,stopOnLoss
+  const compact=!!world.surfaces,safe=compact&&api.safe
+  let interrupted=false,stopOnLoss,first=true
   function lost(){
     if(interrupted)return
     interrupted=true
@@ -1599,7 +1523,8 @@ export async function roam(canvas,url,world,api){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost()},{once:true})
   let draw
   try{
-    draw=await loadScene(g,url,world,compact)
+    draw=await loadScene(g,url,world,compact,safe,api.stage)
+    api.stage('first-frame')
     const code=g.getError()
     if(interrupted||g.isContextLost()||code===g.OUT_OF_MEMORY){lost();return null}
     if(code!==g.NO_ERROR)throw Error('WebGL setup '+code)
@@ -1612,7 +1537,7 @@ export async function roam(canvas,url,world,api){
   const controls=new Set(['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'])
   // A fixed backing store avoids allocating new color and depth surfaces
   // on every stop and start. Desktop keeps the higher-resolution idle frame.
-  const stillPixels=compact?1048576:6291456,travelPixels=compact?stillPixels:1572864
+  const stillPixels=compact?(safe?327680:655360):6291456,travelPixels=compact?stillPixels:1572864
   const maxSide=g.getParameter(g.MAX_RENDERBUFFER_SIZE)
   let refineAt=0,nextBreath=0,panned=false,lastSmoke=0
   let motionBudget=travelPixels,slowFrames=0,fastFrames=0,lastMotion=0
@@ -1712,7 +1637,7 @@ export async function roam(canvas,url,world,api){
   function frame(now){
     if(!active)return
     ticket=requestAnimationFrame(frame)
-    if(now-last<14&&!dirty)return
+    if(now-last<(compact?31:14)&&!dirty)return
     const elapsed=clamp((now-last)*.001,0,.5),dt=Math.min(elapsed,.084)
     last=now
     if(blocked()){stopCursor();if(keys.size||stick!==null||drag)reset()}
@@ -1734,13 +1659,7 @@ export async function roam(canvas,url,world,api){
     }
     stepWait=Math.max(0,stepWait-elapsed)
     if(Math.abs(eyeHeight-wantedHeight)>.0001){
-      const old=eyeHeight
-      eyeHeight+=clamp(wantedHeight-old,-dt*2.74,dt*2.74)
-      if(flags.crouch&&api.kneel?.()){
-        const [a,b,c]=world.points[api.kneel()]
-        const d=hypot(a-foot[0],c-foot[2])
-        pitch=clamp(pitch+Math.atan2(b-foot[1]-eyeHeight,d)-Math.atan2(b-foot[1]-old,d),-1.28,1.21)
-      }
+      eyeHeight+=clamp(wantedHeight-eyeHeight,-dt*2.74,dt*2.74)
       moving=true
     }
     const gate=flags.door_ajar?1:0,lid=flags.box&&!flags.box_closed?1:0
@@ -1813,6 +1732,12 @@ export async function roam(canvas,url,world,api){
     }
     nextBreath=now+80
     draw(eye,front,right,up,A,B,api.lamp(),flags,1+.048*sin(now*.0022),smoke)
+    if(compact&&first){
+      first=false
+      // Let the compositor present the first frames before clearing the
+      // marker. A killed page cannot run this callback on the next load.
+      setTimeout(()=>{if(!interrupted&&!g.isContextLost())api.stage('ready')},2800)
+    }
   }
   return {
     compact,

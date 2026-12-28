@@ -45,20 +45,25 @@ export function story(book,root,{play,back,done}){
     parent.append(e)
     return e
   }
-  const memory=book.kind==='memory'
+  const call=book.kind==='phone'
+  const memory=call||book.kind==='memory'
   const paper=!memory&&!['voice','phone','pc'].includes(book.kind)
-  const reader=add(root,'article','story-reader '+(paper?'story-paper':'story-voice'))
-  const sheet=add(reader,'div','story-sheet')
-  const heading=add(sheet,'div','story-heading')
-  add(heading,'h2','',book.title)
-  const number=add(heading,'span')
+  const reader=add(root,'article','story-reader '+(call?'story-call':paper?'story-paper':'story-voice'))
+  const sheet=call?reader:add(reader,'div','story-sheet')
+  let number
+  if(call)reader.setAttribute('aria-label',book.title)
+  else{
+    const heading=add(sheet,'div','story-heading')
+    add(heading,'h2','',book.title)
+    number=add(heading,'span')
+  }
   const line=add(sheet,'p','story-words')
   const actions=add(reader,'div','story-actions')
   const pad=i=>String(i).padStart(2,'0')
   const total=book.pages.length
   let at=0,choice=0,voice=null,closed=false
-  sheet.setAttribute('aria-live','polite')
-  sheet.setAttribute('aria-atomic','true')
+  line.setAttribute('aria-live','polite')
+  line.setAttribute('aria-atomic','true')
   function replay(){
     voice?.stop()
     const id=book.pages[at].sound
@@ -90,7 +95,7 @@ export function story(book,root,{play,back,done}){
     at=n
     const page=book.pages[at]
     reader.dataset.page=String(at+1)
-    number.textContent=pad(at+1)+'　/　'+pad(total)
+    if(number)number.textContent=pad(at+1)+'　/　'+pad(total)
     line.textContent=page.text
     actions.replaceChildren()
     if(at+1<total)button(memory?'下一段':'下一頁','next',()=>turn(at+1))
