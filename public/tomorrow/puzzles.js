@@ -26,6 +26,20 @@ function pressed(node, active) {
   node.setAttribute('aria-pressed', String(active))
 }
 
+// Keep Tab and Enter available. Horizontal arrows follow the visible options.
+function arrows(nodes, choose) {
+  nodes.forEach((node, index) => node.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+    if (!step) return
+    event.preventDefault()
+    const next = nodes[index + step]
+    if (!next) return
+    next.focus()
+    if (choose) next.click()
+  }))
+}
+
 export function puzzle(id, root, api) {
   const [place, guidance, hint, submit, build] = chapters[id]
   const panel = document.createElement('section')
@@ -35,16 +49,30 @@ export function puzzle(id, root, api) {
   const page = add(panel, 'div', 'page')
   const heading = add(page, 'div', 'head')
   add(heading, 'span', 'place', place)
+  const keys = {
+    diary: '用 ↑ ↓ 移動紙片，或按 Enter 選兩片交換。',
+    cctv: '用 ← → 切換影格，找出信封被拿起的那一格。',
+    identity: '對照存根和合照，用 ← → 選取，Tab 換列。',
+    dates: '用 ← → 選日期，按 Enter 填入。'
+  }
+  let keyboard = false
   const help = button(heading, 'help', '提示', () => {
     api.sound('tap')
     const show = help.getAttribute('aria-expanded') !== 'true'
     help.setAttribute('aria-expanded', String(show))
     help.textContent = show ? '收起提示' : '提示'
-    instruction.textContent = show ? hint : guidance
+    instruction.textContent = show ? hint : keyboard ? keys[id] : guidance
   })
   help.setAttribute('aria-expanded', 'false')
   const instruction = add(page, 'p', 'guide', guidance)
   instruction.setAttribute('aria-live', 'polite')
+  function mode(useKeys) {
+    if (keyboard === useKeys) return
+    keyboard = useKeys
+    if (help.getAttribute('aria-expanded') !== 'true') instruction.textContent = keyboard ? keys[id] : guidance
+  }
+  panel.addEventListener('keydown', () => mode(true))
+  panel.addEventListener('click', event => { if (event.detail) mode(false) })
   const body = add(page, 'div', 'body')
   const status = add(page, 'p', 'status')
   status.setAttribute('role', 'status')
@@ -57,6 +85,7 @@ export function puzzle(id, root, api) {
     if (message) {
       api.sound('error')
       status.textContent = message
+      status.scrollIntoView({block:'nearest', behavior:'instant'})
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         confirm.animate?.([{transform:'translateX(-3px)'}, {transform:'translateX(3px)'}, {transform:'none'}], 155)
       }
@@ -70,6 +99,11 @@ export function puzzle(id, root, api) {
       check.capture(() => api.done())
     } else api.done()
   })
+  // Moving focus inside the insert also prevents Space from repeating the
+  // previous room interaction when the underlying controls are still mounted.
+  const first = body.querySelector('button, input')
+  first.focus({preventScroll:true})
+  mode(first.matches(':focus-visible'))
   return () => {
     check.dispose?.()
     panel.remove()
@@ -116,24 +150,27 @@ function diary(body, api, clear) {
       clear()
       api.sound('tap')
     }
-    scraps[id].focus({preventScroll: true})
+    scraps[id].focus()
   }
   for (const [id, scrap] of scraps.entries()) {
+    let dragged = false
     scrap.addEventListener('click', event => {
-      if (event.detail && scrap.dataset.moved) return
+      if (event.detail && dragged) return
       pick(id)
     })
     scrap.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || drag) return
       const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
       if (!step) return
       event.preventDefault()
       const other = order[order.indexOf(id) + step]
       if (other != null) swap(id, other)
-      scrap.focus({preventScroll:true})
+      scrap.focus()
     })
     scrap.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || drag) return
-      delete scrap.dataset.moved
+      dragged = false
+      if (event.pointerType === 'touch' && rack.classList.contains('mrp-scroll') && !event.target.closest('.mrp-handle')) return
       drag = {start:event.clientY, pointer:event.pointerId, target:id,
         centers:scraps.map(n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2 })}
       scrap.setPointerCapture(event.pointerId)
@@ -141,7 +178,8 @@ function diary(body, api, clear) {
     scrap.addEventListener('pointermove', event => {
       if (!drag || drag.pointer !== event.pointerId) return
       const dy = event.clientY - drag.start
-      if (!scrap.dataset.moved && Math.abs(dy) < 7) return
+      if (!dragged && Math.abs(dy) < 7) return
+      dragged = true
       scrap.dataset.moved = 'true'
       scrap.style.setProperty('--mrp-y', dy + 'px')
       const distance = drag.centers.map(center => Math.abs(center - (drag.centers[id] + dy)))
@@ -154,15 +192,26 @@ function diary(body, api, clear) {
       drag = null
       scrap.style.removeProperty('--mrp-y')
       scraps.forEach(node => node.classList.remove('mrp-drop'))
-      if (scrap.dataset.moved && event.type === 'pointerup' && target !== id) swap(id, target)
-      // Pointer-generated clicks may still follow pointerup on touch displays.
-      if (scrap.dataset.moved) setTimeout(() => { delete scrap.dataset.moved }, 0)
+      // The compatibility click can arrive much later on a touch display.
+      // Reset its guard on the next pointerdown, independently of the visual.
+      delete scrap.dataset.moved
+      if (dragged && event.type === 'pointerup' && target !== id) swap(id, target)
     }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) scrap.addEventListener(type, finish)
   }
   paint()
-  return () => order.every((id, index) => id === index) ? '' :
+  // A short webview or enlarged text can make the paper fill the viewport.
+  // Leave its text scrollable there and keep a dedicated drag strip at right.
+  const panel = body.closest('.mrp')
+  const observer = new ResizeObserver(() => {
+    rack.classList.toggle('mrp-scroll', panel.scrollHeight > panel.clientHeight)
+  })
+  observer.observe(panel)
+  observer.observe(body.parentElement)
+  const check = () => order.every((id, index) => id === index) ? '' :
     order[0] === 0 ? '下方兩片的撕痕還沒合上。' : '頁首的日期在哪一片？'
+  check.dispose = () => observer.disconnect()
+  return check
 }
 
 function cctv(body, api, clear) {
@@ -186,6 +235,7 @@ function cctv(body, api, clear) {
   range.setAttribute('aria-label', '切換快取影格')
   const controls = add(unit, 'div', 'frames')
   const keys = times.map((time, i) => button(controls, 'time', time, () => select(i)))
+  arrows(keys, true)
   const near = add(glass, 'img', 'frame')
   near.hidden = true
   near.alt = ''
@@ -211,14 +261,14 @@ function cctv(body, api, clear) {
       }
     }
     if (!document.hidden && visible) {
-      if (near.hidden) {
+      if (near.hidden && shots[1].complete && shots[1].naturalWidth) {
         elapsed += dt
         const delay = finish ? 175 : 970
         if (elapsed >= delay && near.complete && near.naturalWidth) {
           near.hidden = false
           api.sound('static')
         }
-      } else {
+      } else if (!near.hidden) {
         exposed += dt
         if (exposed >= 180 && !approached) {
           approached = true
@@ -263,6 +313,7 @@ function cctv(body, api, clear) {
     if (Math.abs(dx) > 20) select(Math.max(0, Math.min(current - Math.sign(dx), 2)))
   })
   glass.addEventListener('pointercancel', () => { swiping = null })
+  glass.addEventListener('lostpointercapture', () => { swiping = null })
   select(0)
   const check = () => ['信還在文件盒裡。', '', '門已經開了。往前找一格。'][current]
   check.capture = done => {
@@ -339,22 +390,29 @@ function identity(body, api, clear) {
     row.setAttribute('role','group')
     row.setAttribute('aria-label',name)
     add(row, 'span', '', name)
-    const cells = options.map(value => {
+    const cells = options.map((value, index) => {
       const b = button(row, 'choice', value, () => {
         choices[i] = value
-        cells.forEach(cell => pressed(cell, cell === b))
+        cells.forEach(cell => {
+          pressed(cell, cell === b)
+          cell.tabIndex = cell === b ? 0 : -1
+        })
         clear()
         api.sound('tap')
       })
+      b.tabIndex = index ? -1 : 0
       pressed(b, false)
       return b
     })
+    arrows(cells, true)
     return row
   })
   return () => {
     const wrong = questions.findIndex((question, i) => choices[i] !== question[2])
     if (wrong === -1) return ''
-    rows[wrong].querySelector('button').focus({preventScroll:true})
+    const row = rows[wrong]
+    const field = row.querySelector('[aria-pressed=true]') || row.querySelector('button')
+    field.focus()
     return choices[wrong] ? questions[wrong][3] : '還要核對' + questions[wrong][0] + '。'
   }
 }
@@ -388,14 +446,20 @@ function dates(body, api, clear) {
     if (day === 1) slot.style.gridColumnStart = '4'
     if (candidate) days.set(day, slot)
   }
+  arrows([...days.values()], false)
   const note = add(body, 'div', 'quote')
   note.setAttribute('aria-live', 'polite')
+  function focusDay() {
+    const day = days.get(entries[active]) || days.values().next().value
+    day.focus()
+  }
   const rows = titles.map((title, i) => {
-    const row = button(body, 'event', null, () => {
+    const row = button(body, 'event', null, event => {
       active = i
       api.sound('tap')
       clear()
       update()
+      if (!event.detail) focusDay()
     })
     add(row, 'span', '', title)
     add(row, 'span', 'entered')
@@ -432,6 +496,7 @@ function dates(body, api, clear) {
     if (wrong === -1) return ''
     active = blank !== -1 ? blank : wrong
     update()
+    focusDay()
     return blank !== -1 ? '請在月曆上點選「' + titles[active] + '」的日期。' : errors[active]
   }
 }
