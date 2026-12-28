@@ -36,7 +36,7 @@ function hush(root,page,play,back){
 
 // Chapter 1 uses the same hand-turned pages and explicit final action as
 // object_reader.gd. Closing a book never commits even on its last page.
-export function story(book,root,{play,url,back,done}){
+export function story(book,root,{play,back,done}){
   if(book.pages.length===1&&book.pages[0].sound==='hush')return hush(root,book.pages[0],play,back)
   const add=(parent,tag,cls,text)=>{
     const e=document.createElement(tag)
@@ -51,13 +51,10 @@ export function story(book,root,{play,url,back,done}){
   const heading=add(sheet,'div','story-heading')
   add(heading,'h2','',book.title)
   const number=add(heading,'span')
-  const body=add(sheet,'div','story-body')
-  const photo=add(body,'div','story-photo')
-  const line=add(body,'p','story-words')
+  const line=add(sheet,'p','story-words')
   const actions=add(reader,'div','story-actions')
   const pad=i=>String(i).padStart(2,'0')
   const total=book.pages.length
-  const src=page=>url('audio/'+page.image)
   let at=0,choice=0,voice=null,closed=false
   sheet.setAttribute('aria-live','polite')
   sheet.setAttribute('aria-atomic','true')
@@ -94,11 +91,6 @@ export function story(book,root,{play,url,back,done}){
     reader.dataset.page=String(at+1)
     number.textContent=pad(at+1)+'　/　'+pad(total)
     line.textContent=page.text
-    const image=new Image()
-    image.alt=''
-    image.src=src(page)
-    photo.replaceChildren(image)
-    if(at+1<total)new Image().src=src(book.pages[at+1])
     actions.replaceChildren()
     if(at+1<total)button('下一頁','next',()=>turn(at+1))
     else if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))

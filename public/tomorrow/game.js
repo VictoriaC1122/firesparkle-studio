@@ -1,14 +1,14 @@
-import {puzzle} from './puzzles.js?v=de307d627408d0be'
-import {story} from './story.js?v=de307d627408d0be'
-import {awakening,stopAwakening} from './awakening.js?v=de307d627408d0be'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=de307d627408d0be'
+import {puzzle} from './puzzles.js?v=f570eabfb25b7ea3'
+import {story} from './story.js?v=f570eabfb25b7ea3'
+import {awakening,stopAwakening} from './awakening.js?v=f570eabfb25b7ea3'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=f570eabfb25b7ea3'
 
-import {haunt} from './haunt.js?v=de307d627408d0be'
-import {household} from './household.js?v=de307d627408d0be'
-import {scene} from './scene.js?v=de307d627408d0be'
+import {haunt} from './haunt.js?v=f570eabfb25b7ea3'
+import {household} from './household.js?v=f570eabfb25b7ea3'
+import {scene} from './scene.js?v=f570eabfb25b7ea3'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=de307d627408d0be'
+const url=path=>path+'?v=f570eabfb25b7ea3'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -366,7 +366,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.0　#175')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.1　#176')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -721,7 +721,6 @@ function read(key,revisit=false){
     if(key==='diary'&&!F.paper_noise){
       mark('paper_noise');play('paper',.501,false,.66,data.points.table);H.afterDiary()
     }
-    if(press)finishCaption()
     if(news&&!F.fault)H.afterNews()
   }
   if(screen){
@@ -735,19 +734,13 @@ function read(key,revisit=false){
     else if(!guestFile)mark(key)
   }
   const el=add(popup(screen?heading:'調查',after),'article',null,'reading native-page')
-  let holder,pic,closeup,caption,zoomButton,active
+  let holder,pic,closeup,zoomButton,active
   if(documentPhotos.includes(key)){
     holder=add(el,'div',null,'zoomframe')
     pic=image(holder,'props/'+key+'.jpg','evidence',heading)
     if(!reduced&&(press||key==='photo')){
       closeup=image(holder,'props/'+key+'-detail.jpg','evidence closer','')
       closeup.setAttribute('aria-hidden','true')
-    }
-    if(press){
-      caption=add(el,'div','','paper-line')
-      caption.setAttribute('role','status')
-    }
-    if(closeup||caption){
       last=performance.now()
       ticket=requestAnimationFrame(tick)
     }
@@ -815,7 +808,7 @@ function read(key,revisit=false){
   function zoomAt(x,y){
     const zoom=pic.classList.toggle('zoom')
     el.classList.toggle('zoomed',zoom)
-    if(closeup){closeup.remove();closeup=null}
+    if(closeup){cancelAnimationFrame(ticket);closeup.remove();closeup=null}
     zoomButton.textContent=zoom?'縮小':'放大原件'
     zoomButton.setAttribute('aria-pressed',String(zoom))
     holder.scrollLeft=zoom?x*pic.offsetWidth-holder.clientWidth/2:0
@@ -825,22 +818,9 @@ function read(key,revisit=false){
     if(!document.hidden)elapsed+=Math.min(.15,(now-last)/1000)
     last=now
     const [start,near,leave,end]=press?[3.65,5.15,12.35,13.65]:[3.7,4.56,9.27,10.11]
-    if(closeup){
-      const x=Math.max(0,Math.min(1,(elapsed-start)/(near-start),(end-elapsed)/(end-leave)))
-      closeup.style.opacity=x*x*(3-2*x)
-    }
-    if(caption){
-      const t=elapsed-4.75,[[a,aa],[b,bb]]=data.paper
-      const line=t<0||t>=aa+bb?'':t<aa?a:b
-      if(line!==caption.textContent)caption.textContent=line
-    }
+    const x=Math.max(0,Math.min(1,(elapsed-start)/(near-start),(end-elapsed)/(end-leave)))
+    closeup.style.opacity=x*x*(3-2*x)
     if(elapsed<end)ticket=requestAnimationFrame(tick)
-  }
-  function finishCaption(){
-    const [[a,aa],[b,bb]]=data.paper
-    const t=elapsed-4.75
-    const lines=t<aa?[[a,aa-Math.max(t,0)],[b,bb]]:[[b,aa+bb-t]]
-    if(t<aa+bb)H.sequence(lines,Math.min(.26,Math.max(0,-t)))
   }
 }
 function detail(path,name,after){
@@ -1000,7 +980,7 @@ function monitor(){
 }
 function memory(id,done){
   const book=clips.story[id]
-  dispose=story(book,popup(book.title),{play,url,back,done})
+  dispose=story(book,popup(book.title),{play,back,done})
 }
 function putBack(){
   if(F.last_memory)return
