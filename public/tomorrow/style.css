@@ -1,5 +1,5 @@
-@font-face{font-family:GenRyu;src:url(chapter-GenRyu.woff2?v=47287b8e0dfbd47d) format("woff2");font-display:swap}
-@font-face{font-family:Iansui;src:url(chapter-Iansui.woff2?v=47287b8e0dfbd47d) format("woff2");font-display:swap}
+@font-face{font-family:GenRyu;src:url(chapter-GenRyu.woff2?v=dd264dd6b0051e68) format("woff2");font-display:swap}
+@font-face{font-family:Iansui;src:url(chapter-Iansui.woff2?v=dd264dd6b0051e68) format("woff2");font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--ink:#ecdfc7;--gold:#e4bf87;--line:#d7c29552;--coal:#090c0c;--serif:GenRyu,"Songti TC","Noto Serif TC",PMingLiU,serif;--sans:"PingFang TC",system-ui,sans-serif;--top:max(10px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom));--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
 body{font:16px/1.5 var(--serif);background:var(--coal);color:var(--ink);margin:0;overscroll-behavior:none}
@@ -15,7 +15,7 @@ img{user-select:none;-webkit-user-drag:none}
 .screen{position:absolute;inset:0;overflow:hidden;background:var(--coal)}
 .cover{isolation:isolate;display:flex;flex-direction:column;padding:var(--top) max(5vw,var(--side)) var(--bottom);overflow:auto}
 .cover::before,.cover::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
-.cover::before{background:url(rooms/cover.jpg?v=47287b8e0dfbd47d) no-repeat center 45%/cover;animation:electric 12s ease-in-out infinite}
+.cover::before{background:url(rooms/cover.jpg?v=dd264dd6b0051e68) no-repeat center 45%/cover;animation:electric 12s ease-in-out infinite}
 .cover::after{background:linear-gradient(90deg,#050908f7,#050706bb 31%,#03060544 58%,transparent 76%),linear-gradient(#07101155,transparent 33%,#01040511 64%,#050706db)}
 @keyframes electric{0%,68%,72%,100%{filter:brightness(1.13)}70%{filter:brightness(.8)}71%{filter:brightness(1.04)}}
 .branding,.links,header,.filmtools,.ctaGroup,#items,.docTools{display:flex;align-items:center;gap:8px}
@@ -39,7 +39,7 @@ button.cta:hover{background:#823928}
 .links button{padding:0 10px}
 #note,footer{font:12px/1.7 var(--sans);letter-spacing:.045em;color:#beb9ab}
 footer{text-align:right;color:#bfb9a6;font-size:11px;padding-bottom:1vh}
-#end::before{background-image:url(rooms/phone.jpg?v=47287b8e0dfbd47d);background-position:70%}
+#end::before{background-image:url(rooms/phone.jpg?v=dd264dd6b0051e68);background-position:70%}
 #end h2{margin-top:5vh;font-size:clamp(27px,4.2vw,52px)}
 .ctaGroup{flex-direction:column;align-items:flex-start;gap:16px}
 #world,#walk{touch-action:none;width:100%;height:100%;user-select:none}
@@ -236,14 +236,14 @@ progress::-webkit-progress-value{background:#b59971}
 #tutorial{letter-spacing:.09em;line-height:1.4;text-shadow:0 1px 7px #000,0 1px 3px #000}
 .map-tabs button,.panel .trip,.docTools button,#items button,#modal header button,.filmtools button{font-family:var(--serif)}
 #modal{background:radial-gradient(ellipse at 45% 0%,#26261f,#0a0d0b 78%)}
-#content:has(>.map-sheet){background:radial-gradient(ellipse,#0c100c80,#070907d9),url(props/tex-grain.jpg?v=47287b8e0dfbd47d) center/cover}
-.blueprint{background:linear-gradient(90deg,transparent 49%,#6a594117 50%,#fff2 51%,transparent 52%),linear-gradient(2deg,#dfd2b5ed,#eee4cde8),url(props/tex-plaster.jpg?v=47287b8e0dfbd47d) center/cover;transform:rotate(-.45deg)}
+#content:has(>.map-sheet){background:radial-gradient(ellipse,#0c100c80,#070907d9),url(props/tex-grain.jpg?v=dd264dd6b0051e68) center/cover}
+.blueprint{background:linear-gradient(90deg,transparent 49%,#6a594117 50%,#fff2 51%,transparent 52%),linear-gradient(2deg,#dfd2b5ed,#eee4cde8),url(props/tex-plaster.jpg?v=dd264dd6b0051e68) center/cover;transform:rotate(-.45deg)}
 .watch-paper,.paper.hand,.paper.hand p,.paper.hand h3{font-family:Iansui,var(--serif)}
-.paper{background:linear-gradient(165deg,#e0d3baed,#d5c4a9eb),url(props/tex-plaster.jpg?v=47287b8e0dfbd47d) center/cover}
-.watch-paper{background:linear-gradient(165deg,#c7b699ce,#41362cea 50%),url(props/tex-plaster.jpg?v=47287b8e0dfbd47d) center/cover}
+.paper{background:linear-gradient(165deg,#e0d3baed,#d5c4a9eb),url(props/tex-plaster.jpg?v=dd264dd6b0051e68) center/cover}
+.watch-paper{background:linear-gradient(165deg,#c7b699ce,#41362cea 50%),url(props/tex-plaster.jpg?v=dd264dd6b0051e68) center/cover}
 #items .move{background:#151b19a6;border-color:#b99b6d70}
 .pin span{width:8px;height:8px;box-shadow:0 0 5px #000,0 0 0 3px #0005}
 .pin:not(.seen)::after{inset:11px;animation:none}
-#loading{background:radial-gradient(ellipse,transparent,#000a),linear-gradient(#010503dc,#010503eb),url(rooms/cover.jpg?v=47287b8e0dfbd47d) center/cover}
+#loading{background:radial-gradient(ellipse,transparent,#000a),linear-gradient(#010503dc,#010503eb),url(rooms/cover.jpg?v=dd264dd6b0051e68) center/cover}
 @media(max-width:379px){#tools{gap:0; padding-inline:6px}#tools #room{margin-left:2px;padding-left:7px;letter-spacing:0;font-size:13px}#tools button{padding-inline:5px}#tools #map{font-size:0;gap:0;justify-content:center}#tools #map svg{width:22px}}
 @media(max-height:500px){.map-sheet{gap:5px}.blueprint{height:50dvh}.map-tabs button{min-height:40px}}

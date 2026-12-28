@@ -1,7 +1,7 @@
 // First chapter inserts. All interaction stays local to the host, so closing an
 // insert never leaves global key or drag listeners behind.
 const chapters = {
-  diary: ['矮櫃後方', '拖動紙片，或依序點兩片交換位置。', '寫日期的那張放最上面。先是「她的手」，最後才是水聲。', '拼回日記', diary],
+  diary: ['矮櫃後方', '拖動紙片，或依序點兩片交換位置。', '寫日期的那張放最上面。「她的手」在中間，冰袋在最後。', '拼回日記', diary],
   cctv: ['玄關監視器', '左右滑動畫面或點選時間，找出信封被拿起的那一格。', '看文件盒旁的手。紙還在桌上就太早，門打開就太晚。', '擷取影格', cctv],
   identity: ['父母房・衣箱', '對照存根和合照，點選相符的細節。', '先看「代收」欄，再數灰袖上的釦子。銀戒上緣少了一角。', '核對證物', identity],
   dates: ['餐桌', '選一件事，再點月曆上的日子。', '掛號看「收」，布巾看爸爸的便條。火警報導裡的「昨夜」是前一天。', '核對日期', dates]

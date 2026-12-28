@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=47287b8e0dfbd47d'
-import {roam,shortcuts,drawShortcut} from './roam.js?v=47287b8e0dfbd47d'
+import {puzzle} from './puzzles.js?v=dd264dd6b0051e68'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=dd264dd6b0051e68'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=47287b8e0dfbd47d'
+const url=path=>path+'?v=dd264dd6b0051e68'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -162,7 +162,7 @@ function help(){
 $('help').onclick=help
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v2.14.0　#170')
+  add(p,'small','明日　／　第一章　為妳　 v2.15.0　#171')
   add(p,'h3',floorName(state.room))
   const row=add(p,'div',null,'row')
   button(row,'繼續',back);button(row,'玩法',help)
@@ -717,7 +717,7 @@ function use(key){
     case 'phone':
       if(F.door_echo){view('phone');film('ending')}
       else if(F.table&&!F.answered){view('ring');film('call')}
-      else{play('receiver',.5);view('phone')}
+      else{play('receiver',.5);view('phone');if(F.answered)say(data.phoneMemory)}
       break
     case 'figure':
       mark('door_echo');play('return_cut',.4);ambience()
