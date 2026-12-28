@@ -59,13 +59,13 @@ export function renderHome({ site, apps, media, gallery, L, T, messageId, esc, a
   <div lang="zh-Hant">
    <span>臺灣心理恐怖遊戲　／　免下載</span>
    <strong>明日　第一章・為妳</strong>
-   <p>明日失聯第五天。家裡的電話響了。</p>
+   <p>家裡的電話響了。</p>
    <b>免費試玩第一章　→</b>
   </div>
   <div lang="en">
    <span>Taiwanese psychological horror · Traditional Chinese</span>
    <strong>Tomorrow　明日</strong>
-   <p>Five days after Mingri disappears, the phone rings.</p>
+   <p>The phone rings at home.</p>
    <b>Play Chapter I in your browser　→</b>
   </div>
  </a>
