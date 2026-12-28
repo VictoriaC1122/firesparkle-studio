@@ -12,13 +12,15 @@
 <meta property="og:title" content="明日｜第一章・為妳">
 <meta property="og:description" content="臺灣心理恐怖遊戲，手機、電腦免費試玩第一章。">
 <meta property="og:url" content="https://firesparkle.com/tomorrow/">
-<meta property="og:image" content="https://firesparkle.com/tomorrow/rooms/cover.jpg?v=4ceb39b1af5cc83e">
+<meta property="og:image" content="https://firesparkle.com/tomorrow/rooms/cover.jpg?v=3d8ab01500861f47">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="title.svg?v=4ceb39b1af5cc83e">
-<link rel="preload" href="rooms/cover.jpg?v=4ceb39b1af5cc83e" as="image">
-<link rel="preload" href="chapter-GenRyu.woff2?v=4ceb39b1af5cc83e" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4ceb39b1af5cc83e">
-<link rel="stylesheet" href="puzzles.css?v=4ceb39b1af5cc83e">
+<link rel="icon" href="title.svg?v=3d8ab01500861f47">
+<link rel="preload" href="rooms/cover.jpg?v=3d8ab01500861f47" as="image">
+<link rel="preload" href="chapter-GenRyu.woff2?v=3d8ab01500861f47" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3d8ab01500861f47">
+<link rel="stylesheet" href="puzzles.css?v=3d8ab01500861f47">
+<link rel="stylesheet" href="story.css?v=3d8ab01500861f47">
+<link rel="stylesheet" href="awakening.css?v=3d8ab01500861f47">
 </head>
 <body>
 <main id="stage">
@@ -26,7 +28,7 @@
   <div class="branding"><a href="/">花火工作室</a><button data-sound>聲音　開</button></div>
   <div class="intro">
     <div class="stamp">臺北　民國九十五年十一月</div>
-    <h1><img src="title.svg?v=4ceb39b1af5cc83e" alt="明日"></h1>
+    <h1><img src="title.svg?v=3d8ab01500861f47" alt="明日"></h1>
     <div class="english">TOMORROW</div>
     <h2>第一章　<span>為妳</span></h2>
     <button class="cta" id="start" aria-describedby="resume">進入公寓</button>
@@ -44,13 +46,9 @@
     <button id="use" hidden disabled></button>
     <div id="tutorial"><span class="desktop"><kbd>WASD</kbd> 移動　<span id="look-tip">滑鼠轉頭</span>　<kbd>E</kbd> 或左鍵調查　<kbd>Esc</kbd> 暫停<br><span class="step-back">面向大門，按 S 後退走進屋內</span></span><span class="mobile">左手移動　右手轉頭　按右下鍵調查</span></div>
   </div>
-  <div id="close" class="screen" hidden>
-    <div id="picture"><div id="photo"></div></div>
-    <div id="items"></div>
-  </div>
   <header id="tools">
     <span id="room"></span>
-    <button id="focus" hidden aria-pressed="false">放大</button>
+    <button id="crouch" aria-pressed="false">蹲下</button>
     <button id="lamp" aria-label="手電筒" title="手電筒"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 20l9-9 3-6 7 7-6 3-9 9zM14 11l4 4m-8 2 2-2M18 2l8 8"/><path class="rays" d="M22 3l1-2m1 4 2-2m0 5 2-1"/></svg></button>
     <button id="menu" title="暫停選單（Esc）" aria-label="暫停選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg></button>
   </header>
@@ -59,29 +57,17 @@
   <header><button id="back">‹　返回</button><strong id="topic"></strong><button data-sound>聲音　開</button></header>
   <div id="content"></div>
 </section>
-<section id="movie" class="screen" hidden>
-  <div id="halo" aria-hidden="true"></div>
-  <img id="still" alt="">
-  <div class="filmtools">
-    <button data-sound>聲音　開</button>
-    <button id="rewind" title="倒回五秒（←）">倒回 5 秒</button>
-    <button id="pause" title="暫停或繼續（空白鍵）">暫停</button><button id="skip">略過</button>
-  </div>
-  <div id="caption"><b id="actor"></b><span id="sub"></span></div>
-  <progress id="progress" max="1" aria-label="過場進度"></progress>
-</section>
 <section id="end" class="screen cover" hidden>
   <div class="intro">
-    <div class="stamp">第一章　為妳　／　完</div>
-    <h2>「明日在嗎？」</h2>
-    <p class="tagline">下一章　再一次</p>
-    <div class="ctaGroup"><button class="cta" data-share>分享第一章</button><button class="alt" id="again">再玩一次</button><a href="/">花火工作室</a></div>
+    <h2>第一章　為妳</h2>
+    <p class="tagline">完</p>
+    <div class="ctaGroup"><button class="cta" id="again">回標題</button></div>
   </div>
 </section>
 <div id="loading" role="status" hidden><span>走進公寓</span></div>
 <div id="toast" role="status" hidden></div>
 <noscript>請開啟 JavaScript 以遊玩《明日》。</noscript>
 </main>
-<script type="module" src="game.js?v=4ceb39b1af5cc83e"></script>
+<script type="module" src="game.js?v=3d8ab01500861f47"></script>
 </body>
 </html>

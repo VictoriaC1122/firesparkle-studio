@@ -4,6 +4,11 @@ precision highp float;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 n;
 layout(location=2) in vec4 rgba;
+layout(location=3) in float joint;
+uniform vec3 gate,boxPivot;
+uniform vec2 angles;
+uniform bvec4 reveal;
+uniform bvec3 remembered;
 uniform vec3 eye,axis,up,front;
 uniform vec2 view;
 uniform vec3 frustum;
@@ -82,6 +87,19 @@ void main(){
   kind=int(rgba.w);
   vec3 p=pos;
   normal=normalize(n);
+  if(joint==1.){
+    mat2 turn=mat2(cos(angles.x),-sin(angles.x),sin(angles.x),cos(angles.x));
+    p.xz=gate.xz+turn*(p.xz-gate.xz);
+    normal.xz=turn*normal.xz;
+  }else if(joint==2.){
+    mat2 turn=mat2(cos(angles.y),sin(angles.y),-sin(angles.y),cos(angles.y));
+    p.xy=boxPivot.xy+turn*(p.xy-boxPivot.xy);
+    normal.xy=turn*normal.xy;
+  }else if((joint==3.&&!reveal.x)||(joint==4.&&!reveal.y)||(joint==5.&&!reveal.z)||(joint==6.&&!reveal.w)
+    ||(joint==7.&&remembered.x)||(joint==8.&&!remembered.x)
+    ||(joint==9.&&remembered.y)||(joint==10.&&remembered.z)){
+    gl_Position=vec4(2.,2.,2.,1.);return;
+  }
   // Bits 4 and 5 identify the movable chest and the papers underneath.
   // Bits 6 and 7 distinguish each slipper's pivot, matching slippers.gd.
   if(kind==237&&tapClosed){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -281,7 +299,9 @@ void main(){
   float grit=texture(bare,uv*.64).r;
   float stain=texture(bare,uv*.207+vec2(.38,.16)).r;
   float gloss=0.;
-  float occlusion=contactLight(p,N,a);
+  bool commonStair=p.z>7.43||p.y<-.18;
+  if(commonStair)height=p.y+(p.z>11.55?1.5:p.y< -1.49?3.:0.);
+  float occlusion=commonStair?1.:contactLight(p,N,a);
   bool top=a.y>max(a.x,a.z);
   vec2 at=top?uv:uv*vec2(1.,-1.);
   if(kind>=224 && kind<=226){
@@ -534,7 +554,20 @@ void main(){
   vec3 shine=vec3(0.);
   // Match the apartment's actual moon, pendant, monitor and rim positions.
   // Only shade the current storey, keeping the cost independent of lamp count.
-  if(upper<.5){
+  if(commonStair){
+    vec3 landing=vec3(.21,2.26,8.74)-p;
+    vec3 window=vec3(.17,.611,12.399)-p;
+    vec3 exitLight=vec3(1.031,-.894,8.079)-p;
+    float topFloor=smoothstep(-.65,.12,p.y);
+    float stair=smoothstep(8.49,10.14,p.z);
+    light=vec3(.105,.157,.157)+vec3(.49,.862,.734)*source(landing,N,4.34)*max(topFloor,stair)
+         +vec3(.48,.687,.89)*source(window,N,3.852)
+         +vec3(.776,.91,.633)*source(exitLight,N,3.86)*max(1.-topFloor,stair);
+    shine=vec3(.41,.674,.615)*sheen(landing,ray)*topFloor
+         +vec3(.334,.576,.793)*sheen(window,ray)+vec3(.402,.55,.34)*sheen(exitLight,ray)*(1.-topFloor);
+    if(kind==235)emission+=vec3(.085,.166,.206)*(.7+grit);
+    if(kind==4)emission+=vec3(.526,.745,.646);
+  }else if(upper<.5){
     vec3 moon=vec3(-3.322,1.608,6.848)-p;
     vec3 window=vec3(2.667,1.464,6.91)-p;
     if(p.z>3.35){
@@ -646,13 +679,13 @@ void main(){
   }
   light*=1.-.18*story.w;
   vec2 plan=(p.xz+vec2(5.,8.))/vec2(10.,16.);
-  float contact=texture(shade,vec2(plan.x,(plan.y+upper)*.5)).r;
+  float contact=commonStair?1.:texture(shade,vec2(plan.x,(plan.y+upper)*.5)).r;
   float ao=mix(.13+.87*contact,1.,smoothstep(.01,.61,height));
   ao*=.80+.20*max(a.y,smoothstep(.0,.55,height));
   // These have no collision footprint in the baked floor map. Follow the
   // small pair through the turn, without leaving its shadow on the old spot.
   // Mat trim and fabric tops are .021 and .0275 m; the small soles start at .028.
-  if(height<.0278 && upper<.5 && p.z>6.21 && p.x>-.9 && p.x<.38){
+  if(!commonStair&&height<.0278 && upper<.5 && p.z>6.21 && p.x>-.9 && p.x<.38){
     if(height<.002){
       ao*=slippers(p.xz-vec2(-.543,6.493),1.04);
       ao*=slippers(p.xz-vec2(-.244,6.493),.977);
@@ -660,7 +693,7 @@ void main(){
     ao*=slippers(p.xz-vec2(-.543,6.932),.905);
     ao*=slippers(p.xz-vec2(-.244,6.934)-looped*vec2(.276,-.18),.745);
   }
-  if(encounter.x && upper<.5 && p.z>6.48){
+  if(encounter.x && !commonStair && upper<.5 && p.z>6.48){
     // Anchor the cut-paper figure to the mat and subdue the torch behind it.
     vec2 footprint=(p.xz-vec2(-.022,7.01))*vec2(3.5,2.5);
     if(height<.10)ao*=.16+.84*smoothstep(.07,1.,dot(footprint,footprint));
@@ -727,13 +760,33 @@ function chestOffset(pushed,l,h,t,r){
 }
 
 // The dog-leg stair starts at 2F. The inner landing connects its two runs.
-export function walk(blocks,point,dx,dz,flags){
+export const spawn=()=>({foot:[.407,0,5.958],yaw:-2.682,pitch:-.217})
+export function walk(blocks,point,dx,dz,flags,angle=flags.door_ajar?1.56:0){
   let [x,y,z]=point
   function step(a,b){
-    if(Math.abs(a)>4.7 || b>7.17 || b< -7.39)return
+    if(Math.abs(a)>4.7 || b>12.68 || b< -7.39)return
+    // The two flights turn at the window, above the separate street lobby.
+    // On the upper floor the rail blocks the right flight. Downstairs the
+    // partition blocks the left flight. Never snap across this divider.
+    const outside=b>7.408||y<0
+    if(b>7.17){
+      if(y>0||a<-.969||a>1.486)return
+      if(y> -1.5){
+        if(!flags.door_ajar)return
+        if(b<7.658&&Math.abs(a)>.349){
+          if(z>7.17||b<=z||Math.abs(a)>.455)return
+          a=Math.sign(a)*.345
+        }
+        const X=a-.521,Z=b-7.408,t=clamp(-X*cos(angle)+Z*sin(angle),0,1.041)
+        if(hypot(X+t*cos(angle),Z-t*sin(angle))<.221)return
+      }
+    }
+    if(y< -1.5&&b<7.826)return
     if(!y&&flags.answered&&!flags.door_echo&&b>6.68&&Math.abs(a)<.40&&b>z)return
     const rise=1.5*clamp((2.44-b)/2.04,0,1)
-    const floor=a>.80 && b>=-.59 && b<2.44 ? (a<2.795?rise:3-rise) : (y>1.5?3:0)
+    const run=1.5*clamp((b-9.04)/2.52,0,1)
+    const floor=outside?(b>=11.56?-1.5:b<=9.04?(y< -1.5?-3:0):a<.26?-run:run-3)
+      :a>.80 && b>=-.59 && b<2.44 ? (a<2.795?rise:3-rise) : (y>1.5?3:0)
     if(Math.abs(floor-y)>.28)return
     if(!floor && !flags.spring_key && a< -1.05 && b>-.79 && b<3.5)return
     for(const [l,h,t,r,j,k] of blocks){
@@ -751,6 +804,7 @@ export function walk(blocks,point,dx,dz,flags){
 // Doors and stairs follow house.gd's physical thresholds. Turning in a
 // corridor cannot move the player into a bedroom or onto another floor.
 function roomAt([x,y,z],previous){
+  if(y<0||z>7.43)return y< -2.89?'exit':'outside'
   if(y>0&&y<3)return 'stairs'
   const inside=id=>x< -1.18+(previous===id ? .06 : -.06)
   if(y>=3){
@@ -772,18 +826,18 @@ function roomAt([x,y,z],previous){
 // Interactions use the same anchors as the desktop chapter. The apartment's
 // open living / dining space is one physical room with two sets of props.
 const targets={
-  foyer:['entry','flashlight','bell','newspaper','shoe'],
+  foyer:['entry','entry_camera','flashlight','map_found','bell','newspaper','shoe'],
   dining:['table','letter','phone','feet'],
   living:['photo','push','diary'],
   kitchen:['fridge','service_receipt'],
   bathroom:['cloth','tap'],
   landing:['monitor','month','today'],
   passage:['spring'],
-  spring:['sister_computer','sister_desk'],
-  laundry:['mother_coat','warning','appliance_plate'],
-  parents:['parents_bed','box','wardrobe'],
+  spring:['sister_computer','sister_desk','child_pair','spring_plate'],
+  laundry:['mother_coat','warning','appliance_plate','tile','blue_towel'],
+  parents:['parents_bed','box','wardrobe','parents_mirror','close_lid','lining','fold_corner','family_photo','registered_log','mothers_letter'],
   study:['news','drawer'],
-  mingri:['mingri_laptop','commute','love_letter','rental','penguin','breakfast']
+  mingri:['child_alone','mingri_bag','torn_book','mingri_plate','mingri_laptop','commute','love_letter','rental','penguin','breakfast']
 }
 
 // Clip a finite eye-to-prop segment against the exported solid walls, doors
@@ -812,8 +866,8 @@ function obstructed(origin,delta,blocks,pushed){
   return false
 }
 
-export function sight(foot,front,right,up,A,B,world,flags,previous){
-  const [x,y,z]=foot,p=world.points,eye=[x,y+1.53,z]
+export function sight(foot,front,right,up,A,B,world,flags,previous,height=1.568){
+  const [x,y,z]=foot,p=world.points,eye=[x,y+height,z]
   const area=roomAt(foot,previous)
   let room=area,target=null,best=Infinity
   const dot=(v,w)=>v[0]*w[0]+v[1]*w[1]+v[2]*w[2]
@@ -839,8 +893,30 @@ export function sight(foot,front,right,up,A,B,world,flags,previous){
           if(flags.answered&&!flags.door_echo){
             aim('figure',[-.018,1.21,7.012],owner,1.86,.49)
             aim('figure',p.entry,owner,1.86,.45)
-          }else aim(id,p.entry,owner,1.86,.44)
+          }else if(!flags.door_ajar){
+            aim(id,p.entry,owner,1.86,.44)
+            const t=(7.367-z)/front[2]
+            if(t>0&&t<1.82){
+              const hit=[clamp(x+t*front[0],-.495,.495),clamp(eye[1]+t*front[1],.05,2.07),7.367]
+              aim(id,hit,owner,1.84,.25)
+            }
+          }
           break
+        case 'child_pair':case 'child_alone':
+          if(x< -1.19&&!flags.last_memory&&!flags[id+'_answer']&&!flags[id+'_seen']){
+            const [a,b,c]=p[id]
+            aim(id,[a,b+.22,c],owner,id==='child_pair'?2.24:2.08,.42)
+            aim(id,p[id],owner,2.08,.37)
+          }
+          break
+        case 'map_found':if(!flags.map_found)aim(id,p[id],owner,1.65,.24);break
+        case 'box':if(!flags.box||flags.box_closed)aim(id,p[id],owner,1.63,.43);break
+        case 'close_lid':
+          if(flags.box&&!flags.box_closed)aim(id,world.lidTarget||[-4.106,3.934,3.657],owner,1.88,.18)
+          break
+        case 'fold_corner':case 'lining':case 'family_photo':case 'registered_log':case 'mothers_letter':
+          if(!flags.box||flags.box_closed||(id==='fold_corner'&&flags.box_clothes_folded))break
+          aim(id,p[id],owner,1.81,.19);break
         case 'flashlight':if(!flags.flashlight)aim(id,p[id],owner,1.67,.4);break
         case 'shoe':
           aim(id,flags.loop?[.032,.061,6.745]:p.shoes_out,owner)
@@ -855,13 +931,14 @@ export function sight(foot,front,right,up,A,B,world,flags,previous){
           if(flags.loop&&!flags.chair&&!flags.diary)aim(id,[-3.141,1.14,5.011],owner,1.74,.37)
           break
         case 'feet':
-          if(flags.diary&&!flags.solved)aim(id,[clamp(x,-3.53,-1.6),.27,clamp(z,5.11,6.25)],owner,1.13,.34)
+          if(height<.97&&flags.diary&&!flags.solved)aim(id,[clamp(x,-3.53,-1.6),.27,clamp(z,5.11,6.25)],owner,1.13,.34)
           break
         case 'monitor':case 'month':case 'today':
           if(p[id]&&z<p.monitor[2])aim(id,p[id],owner,1.45,.4)
           break
         case 'spring':if(!flags.spring_key)aim(id,[-1.18,1.18,1.637],owner,1.35,.46);break
         case 'parents_bed':
+          if(flags.bed_touched)break
           aim(id,p[id],owner,1.98,.46)
           aim(id,[-3.23,3.89,6.18],owner,2.07,.46)
           aim(id,[-3.22,3.67,5.06],owner,1.76,.44)
@@ -881,6 +958,13 @@ export function sight(foot,front,right,up,A,B,world,flags,previous){
   if(area==='living'||area==='dining'||area==='foyer'){
     test('living');test('dining');test('foyer')
   }else test(area)
+  // Secondary details can be close to a story item. A story target wins.
+  if(!target)for(const [id,[radius,range]] of Object.entries(world.noteAim||{})){
+    const point=p[id]
+    if(!point||Math.abs(point[1]-eye[1])>1.99)continue
+    const distance=hypot(point[0]-x,point[1]-eye[1],point[2]-z)
+    if(distance<=range)aim(id,point,area,range,clamp(radius/distance,.07,.255))
+  }
   const seesBed=area==='parents'&&[[-3.21,3.83,6.18],[-3.21,3.85,6.55]].some(pt=>{
     const h=project(pt)
     return h&&!obstructed(eye,h.v,world.blocks,flags.push)
@@ -1050,6 +1134,13 @@ async function loadScene(g,url,world){
     g.enableVertexAttribArray(i)
     g.vertexAttribPointer(i,i===2?4:3,i===2?g.UNSIGNED_BYTE:g.FLOAT,false,0,12*i*size)
   }
+  const joints=new Uint8Array(size)
+  for(const [id,key] of ['entryRanges','boxLid','boxInside','boxCorner','boxKey','mapRanges','phoneWire','copper','childPair','childAlone'].entries())
+    for(const [start,count] of world[key]||[])joints.fill(id+1,start,start+count)
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+  g.bufferData(g.ARRAY_BUFFER,joints,g.STATIC_DRAW)
+  g.enableVertexAttribArray(3)
+  g.vertexAttribPointer(3,1,g.UNSIGNED_BYTE,false,0,0)
   // Batch by floor and lateral zone. Count first, then scatter directly into
   // one typed buffer instead of growing JS arrays for millions of indices.
   const groups=new Map(),pos=new Float32Array(data,8,3*size),indices=new Uint32Array(data,8+28*size,count)
@@ -1069,6 +1160,7 @@ async function loadScene(g,url,world){
     const structure=type===7||type===233||x1-x0>.9||z1-z0>.9
     let group=floor+(structure?128:Math.floor((x0+x1)/4)+16*Math.floor((z0+z1)/4))
     if(type>=239&&type<=241)group='labels'
+    else if(joints[indices[i]]===1||joints[indices[i]]===2)group='hinges'
     else if(type>=208&&type<224)group='door'
     else if(type===8)group='quilt'
     else if(type>=16&&type<32)group='chest'
@@ -1086,7 +1178,7 @@ async function loadScene(g,url,world){
     lo[2]=Math.min(lo[2],z0);hi[2]=Math.max(hi[2],z1)
   }
   // Inflation in metres covers all poses, including the closed door and the raised quilt.
-  const motion={door:1.9,quilt:1.2,chest:.81,shoes:.55}
+  const motion={door:1.9,quilt:1.2,chest:.81,shoes:.55,hinges:1.6}
   let offset=0
   for(const b of batches){
     b.center=b.low.map((v,k)=>(v+b.high[k])/2)
@@ -1110,7 +1202,7 @@ async function loadScene(g,url,world){
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer())
   g.bufferData(g.ELEMENT_ARRAY_BUFFER,sorted,g.STATIC_DRAW)
   const uniform=name=>g.getUniformLocation(program,name)
-  const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum']
+  const names=['eye','front','axis','up','view','story','looped','restored','encounter','taken','phase','tapClosed','frustum','gate','boxPivot','angles','reveal','remembered']
   const mainLocs=names.map(uniform),depthLocs=names.map(name=>g.getUniformLocation(depthProgram,name))
   const textures=[url('props/tex-plaster.jpg'),,,url('props/tex-cloth.jpg')]
   const samplers=['bare',null,null,'linen',null,null,'prints',null,null,'noiseFrame','cacheFrame','clipping',null,null,'textiles','calico']
@@ -1309,6 +1401,12 @@ async function loadScene(g,url,world){
     axes.forEach((v,i)=>g.uniform3fv(locs[i],v))
     g.uniform2f(locs[4],A,B)
     g.uniform3f(locs[12],sx,sy,near)
+    g.uniform3fv(locs[13],world.entryHinge||[.521,0,7.408])
+    g.uniform3fv(locs[14],world.boxPivot||[0,0,0])
+    g.uniform2f(locs[15],world.entryTurn||0,world.boxTurn||0)
+    const inside=flags.box&&!flags.box_closed
+    g.uniform3i(locs[17],flags.door_echo?1:0,flags.child_pair_seen||flags.last_memory?1:0,flags.child_alone_seen||flags.last_memory?1:0)
+    g.uniform4i(locs[16],inside?1:0,inside&&!flags.box_clothes_folded?1:0,inside&&flags.lining&&!flags.spring_key?1:0,flags.map_found?0:1)
     g.uniform4f(locs[5],lamp?1:0,flags.push?1:0,flags.occupied?breath:0,flags.answered?1:0)
     g.uniform1f(locs[6],flags.loop?1:0)
     g.uniform1i(locs[7],flags.cache?1:0)
@@ -1398,7 +1496,7 @@ export async function roam(canvas,url,world,api){
   const draw=await loadScene(g,url,world)
   const keys=new Set(),joy=document.querySelector('#stick'),knob=joy.firstElementChild
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)')
-  const controls=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'])
+  const controls=new Set(['ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'])
   // The same two render budgets apply to phones and desktops. Draw the
   // native still just once, without reallocating during short pauses in a pan.
   const modest=navigator.deviceMemory<=4
@@ -1407,6 +1505,8 @@ export async function roam(canvas,url,world,api){
   let refineAt=0,nextBreath=0,panned=false,lastSmoke=0
   let motionBudget=travelPixels,slowFrames=0,fastFrames=0,lastMotion=0
   let foot=[0,0,0],yaw=0,pitch=0,active=false,dirty=true,last=0,lastStep=0,walking=0
+  let gateT=0,lidT=0,eyeHeight=1.568
+  const blocked=()=>canvas.parentElement.classList.contains('waking')||api.blocked?.()
   let previous=null,ticket=0,drag=null,stick=null,dx=0,dz=0
   function reset(){
     if(stick!==null&&joy.hasPointerCapture(stick))joy.releasePointerCapture(stick)
@@ -1420,7 +1520,7 @@ export async function roam(canvas,url,world,api){
     dx=x*gain;dz=-y*gain;knob.style.transform=`translate(${dx*r}px,${-dz*r}px)`
   }
   joy.onpointerdown=e=>{
-    if(!active||stick!==null||e.button!==0)return
+    if(!active||blocked()||stick!==null||e.button!==0)return
     joy.setPointerCapture(e.pointerId);stick=e.pointerId;joy.onpointermove(e)
   }
   joy.onpointermove=e=>{
@@ -1446,20 +1546,20 @@ export async function roam(canvas,url,world,api){
     panned=true;dirty=true
   }
   document.addEventListener('mousemove',e=>{
-    if(active&&locked())pan(e.movementX,e.movementY)
+    if(active&&!blocked()&&locked())pan(e.movementX,e.movementY)
   })
   document.addEventListener('mousedown',e=>{
-    if(active&&locked()&&e.button===0)api.use()
+    if(active&&!blocked()&&locked()&&e.button===0)api.use()
   })
   document.addEventListener('pointerlockchange',()=>{drag=null;stopCursor()})
   canvas.onpointerdown=e=>{
-    if(!active||locked()||drag||e.button!==0)return
+    if(!active||blocked()||locked()||drag||e.button!==0)return
     stopCursor()
     canvas.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,turning:false}
   }
   canvas.onpointermove=e=>{
-    if(!active||locked())return
+    if(!active||blocked()||locked())return
     if(!drag){
       if(e.pointerType!=='mouse'||!api.freeLook?.())return
       if(cursor)pan(e.clientX-cursor.x,e.clientY-cursor.y)
@@ -1480,11 +1580,11 @@ export async function roam(canvas,url,world,api){
     const tap=!drag.turning&&hypot(e.clientX-drag.x,e.clientY-drag.y)<6
     drag=null
     // On a touch screen only the separate action button investigates.
-    if(active&&!locked()&&tap&&e.pointerType==='mouse')api.use()
+    if(active&&!blocked()&&!locked()&&tap&&e.pointerType==='mouse')api.use()
   }
   canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   window.addEventListener('keydown',e=>{
-    if(!active||!controls.has(e.code)||e.metaKey||e.ctrlKey||e.altKey)return
+    if(!active||blocked()||!controls.has(e.code)||e.metaKey||e.ctrlKey||e.altKey)return
     e.preventDefault()
     if(!e.repeat)keys.add(e.code)
   })
@@ -1500,6 +1600,7 @@ export async function roam(canvas,url,world,api){
     if(now-last<14&&!dirty)return
     const elapsed=clamp((now-last)*.001,0,.5),dt=Math.min(elapsed,.084)
     last=now
+    if(blocked()){stopCursor();if(keys.size||stick!==null||drag)reset()}
     const turn=held('ArrowRight')-held('ArrowLeft')+edge
     const tilt=held('PageUp')-held('PageDown')
     const u=dx+held('KeyD')-held('KeyA'),f=dz+held('KeyW')-held('KeyS')+held('ArrowUp')-held('ArrowDown')
@@ -1509,9 +1610,26 @@ export async function roam(canvas,url,world,api){
     let moving=!!turn||oldPitch!==pitch||panned
     panned=false
     const flags=api.flags()
+    const wantedHeight=flags.crouch?.746:1.568
+    if(Math.abs(eyeHeight-wantedHeight)>.0001){
+      const old=eyeHeight
+      eyeHeight+=clamp(wantedHeight-old,-dt*2.74,dt*2.74)
+      if(flags.crouch&&api.kneel?.()){
+        const [a,b,c]=world.points[api.kneel()]
+        const d=hypot(a-foot[0],c-foot[2])
+        pitch=clamp(pitch+Math.atan2(b-foot[1]-eyeHeight,d)-Math.atan2(b-foot[1]-old,d),-1.28,1.21)
+      }
+      moving=true
+    }
+    const gate=flags.door_ajar?1:0,lid=flags.box&&!flags.box_closed?1:0
+    if(gateT!==gate||lidT!==lid)moving=true
+    gateT+=clamp(gate-gateT,-dt/.91,dt/.91)
+    lidT+=clamp(lid-lidT,-dt/.69,dt/.69)
+    world.entryTurn=.78*(1-cos(Math.PI*gateT))
+    world.boxTurn=.755*(1-cos(Math.PI*lidT))
     if(u||f){
-      const speed=dt*1.91/Math.max(1,hypot(u,f))
-      const point=walk(world.blocks,foot,(cos(yaw)*u+sin(yaw)*f)*speed,(sin(yaw)*u-cos(yaw)*f)*speed,flags)
+      const speed=dt*(flags.crouch?1.19:(held('ShiftLeft')||held('ShiftRight'))?3.33:2.215)/Math.max(1,hypot(u,f))
+      const point=walk(world.blocks,foot,(cos(yaw)*u+sin(yaw)*f)*speed,(sin(yaw)*u-cos(yaw)*f)*speed,flags,world.entryTurn)
       const distance=hypot(point[0]-foot[0],point[2]-foot[2])
       walking+=distance
       if(walking-lastStep>.88){api.step(point[1]);lastStep=walking}
@@ -1519,8 +1637,9 @@ export async function roam(canvas,url,world,api){
       if(distance)moving=true
     }
     const breathing=flags.occupied&&foot[1]>2.8&&foot[2]>1.7&&foot[0]<-1.1
-    const cameraChanged=moving||dirty
     const smoke=api.advanceSmoke?.(elapsed)??(flags.solved?92:0)
+    if(!active)return
+    const cameraChanged=moving||dirty
     if(!cameraChanged&&!(refineAt&&now>=refineAt)&&!(breathing&&now>=nextBreath)&&smoke-lastSmoke<.55)return
     lastSmoke=smoke
     dirty=false
@@ -1550,13 +1669,13 @@ export async function roam(canvas,url,world,api){
     if(canvas.height!==h)canvas.height=h
     const a=width/height,B=clamp(.75/Math.sqrt(a*.82),.65,1.25),A=B*a
     const bob=reducedMotion.matches?0:sin(walking*7.12)*.019
-    const eye=[foot[0],foot[1]+1.53+bob,foot[2]]
+    const eye=[foot[0],foot[1]+eyeHeight+bob,foot[2]]
     const front=[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],right=[cos(yaw),0,sin(yaw)]
     const up=[-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch)]
     // Restoring detail and the blanket's slow rise are graphics-only frames.
     // Never replay an investigation, autosave or room event to sharpen a still.
     if(cameraChanged){
-      const seen=sight(foot,front,right,up,A,B,world,flags,previous)
+      const seen=sight(foot,front,right,up,A,B,world,flags,previous,eyeHeight)
       previous=seen.room
       api.look(foot,front,seen)
     }
@@ -1567,6 +1686,17 @@ export async function roam(canvas,url,world,api){
     pose(){return {foot:foot.slice(),yaw,pitch}},
     enter(camera){
       refineAt=0
+      if(camera){
+        reset();stopCursor()
+        const f=api.flags()
+        eyeHeight=f.crouch?.746:1.568
+        gateT=+!!f.door_ajar;lidT=+!!(f.box&&!f.box_closed)
+        // A return from 1F can reset the camera in the middle of a frame.
+        // The closed door must already be visible as the fade comes up.
+        world.entryTurn=1.56*gateT
+        world.boxTurn=1.51*lidT
+        walking=lastStep=0
+      }
       if(camera?.foot){
         previous=null
         foot=camera.foot.slice()
@@ -1578,7 +1708,7 @@ export async function roam(canvas,url,world,api){
         yaw=Math.atan2(a-x,z-c)
         // Keep the mat and both pairs of slippers inside wide phone views.
         const aim=Math.abs(x)<1.24&&z>5.29&&c>6.8?Math.min(b,.78):b
-        pitch=Math.atan2(aim-y-1.53,hypot(a-x,c-z))
+        pitch=Math.atan2(aim-y-eyeHeight,hypot(a-x,c-z))
       }
       dirty=true
       if(!active){active=true;last=performance.now();ticket=requestAnimationFrame(frame)}

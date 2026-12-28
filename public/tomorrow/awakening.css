@@ -1,0 +1,14 @@
+/* The 1280×720 desktop HUD centres its first question at y=359.5
+   and the first waking caption at y=596.5, in GenRyu Min. */
+#awakening,#wakeLine,#wakeBreath{position:absolute;inset:0;pointer-events:none;user-select:none}
+#awakening{display:grid;place-items:center;z-index:4;background:#fff;color:#37281e;font:clamp(24px,min(2.578125vw,4.583333vh),56px)/1.25 var(--serif);pointer-events:auto;touch-action:none}
+#wakeLine{top:82.8472%;bottom:auto;transform:translateY(-50%);text-align:center;color:#f6eedb;font:clamp(20px,min(2.03125vw,3.611111vh),46px)/1.3 var(--serif);text-shadow:0 2px 3px #000d,0 2px 6px #000d;z-index:3}
+/* film.gdshader uses smoothstep on squared distance from the centre. */
+#wakeBreath{background:radial-gradient(ellipse 53.1% 58.74% at center,transparent 25.25%,#0707051a 50%,#07070540 60.8%,#07070580 72.93%,#070705bf 83.32%,#070705e6 90.4%,#070705);opacity:0}
+#stage.calm #wakeBreath{display:none}
+#walk.awakening #tutorial{animation:none}
+#walk.awakening:has(#awakening)~#tools,#walk.waking~#tools,
+#walk.before-aim .center,#walk.before-aim #use{visibility:hidden}
+@media(pointer:coarse){
+  #wakeLine{top:min(82.8472%,calc(100% - var(--base) - var(--pad) - 28px))}
+}

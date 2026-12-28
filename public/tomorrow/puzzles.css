@@ -1,620 +1,105 @@
-/* Scoped controls for the four Chapter I touch inserts. */
-.mrp {
-  --paper: #e5d3aa;
-  --faded: #cbb89a;
-  --metal: #bd9765;
-  --hairline: rgba(216,184,137,.29);
-  --redpen: #842c21;
-  --type: GenRyu, "Songti TC", "STSong", "Noto Serif TC", "PMingLiU", serif;
-  --inkhand: Iansui, "Kaiti TC", "STKaiti", "DFKai-SB", var(--type);
-  --system: "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --numbers: "Courier New", monospace;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scroll-padding-block: 7px;
-  scrollbar-color: #ac875b66 transparent;
-  scrollbar-width: thin;
-  isolation: isolate;
-  box-sizing: border-box;
-  display: flex;
-  padding: clamp(6px, 1.5dvh, 18px) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  color: #f0e3c9;
-  font: 16px/1.52 var(--type);
-  text-align: left;
-  letter-spacing: .03em;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  background:
-    radial-gradient(ellipse at 44% 36%, #80503740, transparent 66%),
-    radial-gradient(ellipse at center, transparent 35%, #07070692),
-    repeating-linear-gradient(85deg, #a78e6a04 0 2px, transparent 3px 6px),
-    #100e0bea;
-}
-.mrp *, .mrp *::before, .mrp *::after { box-sizing: border-box }
-.mrp [hidden] { display: none !important }
-.mrp p, .mrp button { margin: 0 }
-.mrp button {
-  font: inherit;
-  color: inherit;
-  border: 0;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  position: relative;
-  touch-action: manipulation;
-  -webkit-appearance: none;
-  appearance: none;
-  text-align: center;
-  letter-spacing: inherit;
-  white-space: normal;
-  cursor: pointer;
-  transition: background-color .18s, color .18s, box-shadow .18s, opacity .18s;
-}
-.mrp button:active { opacity: .78 }
-.mrp button:focus-visible, .mrp input:focus-visible {
-  outline-offset: 2px;
-  outline: 2px solid #e0b474;
-  z-index: 2;
-}
-.mrp .mrp-page {
-  margin: auto;
-  flex: none;
-  width: min(100%, 490px);
-  padding: 0 3px;
-}
-.mrp-head {
-  border-bottom: 1px solid var(--hairline);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.mrp .mrp-place {
-  letter-spacing: .14em;
-  color: var(--faded);
-  padding-left: 12px;
-  border-left: 2px solid #a44235;
-  line-height: 1.1;
-  font-size: 17px;
-}
-.mrp .mrp-help {
-  color: #f2c991;
-  min-height: 44px;
-  min-width: 58px;
-  padding: 0 6px;
-  font: 14px var(--system);
-  letter-spacing: .08em;
-}
-.mrp .mrp-help[aria-expanded=true] { color: #e6af98 }
-.mrp .mrp-head:has([aria-expanded=true]) { border-color: #b46d50a1 }
-.mrp .mrp-head:has([aria-expanded=true]) + .mrp-guide { color: #f6c9a6 }
-.mrp .mrp-guide {
-  padding: clamp(9px, 2.1dvh, 16px) 0;
-  font: 15px/1.65 var(--system);
-  text-wrap: balance;
-}
-.mrp .mrp-status {
-  padding: 7px 0;
-  min-height: 36px;
-  color: #f3b9a4;
-  font: 14px/1.5 var(--system);
-  text-align: center;
-}
-.mrp .mrp-confirm {
-  width: 100%;
-  min-height: 50px;
-  padding: 9px 12px;
-  color: #f7ebd9;
-  border: 1px solid #af6756;
-  background:
-    linear-gradient(110deg, #35120b66, transparent 45%, #1f09093d),
-    #702a21;
-  letter-spacing: .18em;
-  font-weight: 600;
-  font-size: 17px;
-  box-shadow: inset 0 0 0 3px #3716125e;
-}
-.mrp .mrp-confirm::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-left: 10px;
-  border-top: 1px solid;
-  border-right: 1px solid;
-  display: inline-block;
-  transform: translateY(-1px) rotate(45deg);
-}
-.mrp-slip, .mrp-month, .mrp-photo, .mrp .mrp-scrap {
-  --fibres:
-    radial-gradient(ellipse at 17% 99%, #6c421326, transparent 33%),
-    repeating-linear-gradient(84deg, #58301105 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(164deg, #eeead01a 0 1px, transparent 2px 5px),
-    linear-gradient(110deg, #c9ae80 0%, #efdfba 18%, #e2cfa8 81%, #bf9e6d 100%);
-  color: #33281a;
-  background: var(--fibres);
-  box-shadow: 0 8px 16px #0005, inset 0 0 15px #59240a30;
-}
-.mrp-pieces {
-  display: grid;
-  gap: 8px;
-  padding: 3px 6px;
-  filter: drop-shadow(0 6px 4px #0008);
-}
-.mrp .mrp-scrap {
-  --top: 0 2%, 100% 3%;
-  --bottom: 100% 97%, 0 98%;
-  --line: clamp(24px, 3.55dvh, 32px);
-  position: relative;
-  width: 100%;
-  padding: 15px 11% 18px 12%;
-  clip-path: polygon(var(--top),var(--bottom));
-  touch-action: none;
-  cursor: grab;
-  text-align: left;
-  line-height: var(--line);
-  font-size: clamp(16px, 4.8vw, 21px);
-  white-space: pre-line;
-  background:
-    linear-gradient(90deg, transparent 7.2%, #90351d91 7.3% 7.55%, transparent 7.65%),
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--line) - 1px), #596e855f calc(var(--line) - 1px) var(--line)) 0 15px,
-    var(--fibres);
-  transition: transform .16s, filter .16s;
-}
-.mrp .mrp-scrap[data-cut="0"] {
-  --bottom: 100% 97%, 87% 99%, 78% 95%, 65% 98%, 58% 93%, 43% 98%, 39% 89%, 34% 96%, 18% 97%, 9% 93%, 0 95%;
-  transform: rotate(-.8deg);
-}
-.mrp .mrp-scrap[data-cut="1"] {
-  --top: 0 6%, 9% 4%, 18% 8%, 34% 7%, 39% 0, 43% 9%, 58% 4%, 65% 9%, 78% 6%, 87% 10%, 100% 8%;
-  --bottom: 100% 94%, 84% 98%, 73% 88%, 71% 96%, 56% 94%, 41% 97%, 13% 93%, 0 97%;
-  transform: rotate(.7deg);
-}
-.mrp .mrp-scrap[data-cut="2"] {
-  --top: 0 9%, 13% 5%, 41% 9%, 56% 6%, 71% 8%, 73% 0, 84% 10%, 100% 6%;
-  transform: rotate(-.3deg);
-}
-.mrp .mrp-scrap[aria-pressed=true], .mrp .mrp-scrap:focus-visible {
-  box-shadow: inset 0 0 0 3px #ad7132, inset 0 0 0 6px #ffe4ac;
-  filter: brightness(1.12);
-  transform: rotate(-1.6deg) translateX(4px);
-}
-.mrp .mrp-scrap:focus-visible:not([aria-pressed=true]) {
-  box-shadow: inset 0 0 0 2px #fff3bd, inset 0 0 0 5px #846631;
-  filter: none;
-  transform: none;
-}
-.mrp .mrp-scrap[aria-pressed=true] .mrp-handle::after {
-  background: #813523;
-  clip-path: polygon(0 0,100% 0,100% 100%,50% 74%,0 100%);
-}
-.mrp-scroll .mrp-scrap { touch-action: pan-y }
-.mrp .mrp-scrap[data-moved] {
-  transition: none;
-  cursor: grabbing;
-  z-index: 4;
-  opacity: .92;
-  transform: translateY(var(--mrp-y, 0px)) rotate(1deg) scale(1.02);
-}
-.mrp .mrp-drop { filter: sepia(.62) brightness(.71) }
-.mrp-date {
-  font: 700 14px/var(--line) var(--type);
-  display: block;
-  color: #6a3027;
-  letter-spacing: .06em;
-  text-align: right;
-}
-.mrp-writing { display: block; color: #242b36; font-family: var(--inkhand) }
-.mrp-handle {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  right: max(0px, calc(5% - 15px));
-  top: calc(50% - 22px);
-  touch-action: none;
+/* The CRT renders already include the bezel, timestamp and scene lighting.
+   Centre the native 1280 × 720 HUD in the available safe area. */
+#modal:has(.mrp-cctv) > header { display: none }
+.mrp-cctv {
   display: grid;
   place-items: center;
+  flex: 1;
+  position: relative;
+  container: monitor / size;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #030504;
+  color: #f6eedb;
+  font-family: var(--serif);
 }
-.mrp-handle::after {
-  content: '';
-  width: 13px;
-  height: 16px;
-  background: radial-gradient(#66583f 1.1px, transparent 1.5px) 0 0 / 6px 5px;
+.mrp-stage {
+  position: relative;
+  width: min(100cqw, 177.7778cqh);
+  container-type: inline-size;
 }
-.mrp-cctv .mrp-page {
-  width: min(100%, 680px, max(374px, calc((100dvh - 419px) * 1.48 + 28px)));
+.mrp-frame {
+  aspect-ratio: 16/9;
+  position: relative;
 }
-.mrp-unit {
-  background: linear-gradient(120deg,#322f27,#1a1b19 40%,#272623);
-  border: 1px solid #524c41;
-  padding: 0 10px 12px;
-  border-radius: 8px;
-  box-shadow: inset 0 -4px 4px #0009, 0 8px 26px #0009;
+.mrp-frame img, .mrp-glass, .mrp-glass img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.mrp-monitorHead {
-  display: flex;
-  justify-content: space-between;
-  padding: 11px 3px;
-  font: bold 13px var(--numbers);
-  color: #c5beb1;
-}
-.mrp-monitorHead span:first-child::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin: 0 8px 1px 0;
-  border-radius: 100%;
-  background: #c96146;
-  box-shadow: 0 0 6px #d0371c;
-}
-.mrp-captured .mrp-monitorHead span:first-child::before {
-  background: var(--paper);
-  box-shadow: none;
-}
-.mrp-captured .mrp-glass { outline: 1px solid #bbcaac55 }
 .mrp-glass {
+  height: auto;
+  bottom: auto;
+  aspect-ratio: 16/9;
+  clip-path: inset(7.8% 14.6% 16.94%);
+}
+.mrp-glass img {
+  -webkit-mask-image: linear-gradient(90deg, transparent 50%, black 56%);
+  mask-image: linear-gradient(90deg, transparent 50%, black 56%);
+}
+.mrp-note {
+  position: absolute;
+  top: 78.89%;
+  width: 100%;
+  transform: translateY(-50%);
+  font-size: max(16px, 1.953125cqw);
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 2px 3px #000, 0 0 8px #000;
+}
+.mrp-controls {
+  display: grid;
+  grid-template-columns: 232fr 218fr;
+  gap: max(10px, 2.1875cqw);
+  width: max(252px, 37.34375cqw);
+  position: absolute;
+  left: 49.21875%;
+  top: 90.9722%;
+  transform: translate(-50%, -50%);
+}
+.mrp-cctv button {
   position: relative;
-  overflow: hidden;
-  aspect-ratio: 1.48;
-  background: #030705;
-  border-radius: 7% / 6%;
-  touch-action: pan-y;
-}
-.mrp-glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 14px #000b;
+  height: max(44px, 3.75cqw);
+  padding: 0 3px;
+  font-size: max(16px, 1.796875cqw);
+  letter-spacing: 0;
+  color: #f6eedb;
+  border: none;
+  border-radius: 0;
   background:
-    repeating-linear-gradient(#1112 0px 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 5% 2%, #9cc3aa22, transparent 56%);
-  pointer-events: none;
+    linear-gradient(90deg, #bfb38c70, #bfb38c3b) bottom/100% 1px no-repeat,
+    linear-gradient(90deg, #101e20c7, #09181ab7);
 }
-.mrp .mrp-frame {
+.mrp-cctv button:is(:focus, :active, :hover) {
+  color: #ffe9bb;
+  outline: none;
+  box-shadow: inset 2px 0 #ebc88b;
+  background:
+    linear-gradient(90deg, #ebc88b8c, #ebc88b0a) top/100% 1px no-repeat,
+    linear-gradient(90deg, #ebc88b, #ebc88b3b) bottom/100% 1px no-repeat,
+    linear-gradient(90deg, #62442cf2, #37281ddd);
+}
+.mrp-cctv button:active { background-color: #7d5434 }
+.mrp-next:is(:focus, :active, :hover)::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  filter: brightness(1.25);
+  left: max(8px, 1.25cqw);
+  top: 50%;
+  width: 8px;
+  height: 10px;
+  background: radial-gradient(#50331f 1px, #ebc88b 1.5px);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transform: translate(-50%, -50%);
 }
-.mrp-deck {
-  padding: 2px 13%;
-  background: repeating-linear-gradient(90deg, #c1b3906b 0 1px, transparent 1px 7px) center 58% / 69% 7px no-repeat;
+@container monitor (max-height: 306px) {
+  .mrp-note { top: 71% }
 }
-.mrp .mrp-seek {
-  display: block;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  -webkit-appearance: none;
-  appearance: none;
-  accent-color: #ceac78;
-  background: linear-gradient(#090807,#524839) center / 100% 5px no-repeat;
-  cursor: ew-resize;
-  touch-action: none;
-}
-.mrp .mrp-seek::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 24px;
-  border: 1px solid #a7967b;
-  border-radius: 3px;
-  background: repeating-linear-gradient(90deg,#443b31 0 1px,transparent 1px 4px) center / 13px 14px no-repeat,
-    linear-gradient(#c5b59a,#79684d);
-  box-shadow: 0 2px 5px #000c;
-}
-.mrp .mrp-seek::-moz-range-thumb {
-  width: 28px;
-  height: 24px;
-  border: 1px solid #a7967b;
-  border-radius: 3px;
-  background: linear-gradient(#c5b59a,#79684d);
-  box-shadow: 0 2px 5px #000c;
-}
-.mrp-frames {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0,1fr));
-  gap: 4px;
-}
-.mrp .mrp-time {
-  min-height: 46px;
-  font: bold clamp(13px,3.8vw,17px) var(--numbers);
-  color: #d6d0c4;
-  background: #151514;
-  box-shadow: inset 0 1px #ffffff20, 0 2px 1px #0007;
-  border: 1px solid #464540;
-  border-radius: 3px;
-  letter-spacing: -.02em;
-}
-.mrp .mrp-time[aria-pressed=true] {
-  color: #deedd4;
-  background: #2c4037;
-  border-color: #98ab90;
-  text-shadow: 0 0 7px #c2ffd550;
-  box-shadow: inset 0 2px 5px #0008;
-}
-.mrp-slip {
-  padding: 10px 14px 14px;
-  transform: rotate(-.8deg);
-}
-.mrp-sliphead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 7px;
-}
-.mrp-sliphead strong {
-  font-size: 18px;
-  letter-spacing: .14em;
-}
-.mrp-stamp {
-  color: #792f22;
-  border: 3px double;
-  padding: 1px 6px;
-  font: bold 15px/1.3 var(--numbers);
-  transform: rotate(-2.4deg);
-}
-.mrp-record {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-  border: 1px solid #50473c;
-}
-.mrp-record span {
-  color: #3e3527;
-  padding-block: 5px;
-  text-align: center;
-  font-size: 15px;
-}
-.mrp-record span + span { border-left: 1px solid #50473c }
-.mrp-record span:nth-child(even) {
-  font: 18px/1.25 var(--inkhand);
-  color: #243758;
-}
-.mrp-photo {
-  width: 96%;
-  margin: 3px auto 23px;
-  transform: rotate(.9deg);
-  padding: 8px 8px 4px;
-}
-.mrp-photo svg { width: 100%; height: auto; display: block }
-.mrp-proofnote {
-  text-align: center;
-  padding: 4px 0 0;
-  font: 13px/1.4 var(--type);
-  color: #463728;
-  letter-spacing: .13em;
-}
-.mrp-row {
-  display: grid;
-  grid-template-columns: .94fr repeat(3, 1fr);
-  align-items: center;
-  gap: 7px;
-  margin-top: 9px;
-}
-.mrp-row > span { color: #e1ccb0; padding-left: 3px }
-.mrp .mrp-choice, .mrp .mrp-event {
-  min-height: 46px;
-  border: 1px solid var(--hairline);
-  background-color: #efc59309;
-  font-size: 16px;
-}
-.mrp .mrp-choice[aria-pressed=true], .mrp .mrp-event[aria-pressed=true] {
-  background-color: #4b3322;
-  box-shadow: inset 3px 0 #d3ae7b;
-  border-color: #c99e68;
-  color: #fff3d0;
-}
-.mrp-month {
-  --cell: clamp(44px, 5.4dvh, 49px);
-  padding: 8px 9px 12px;
-  background: var(--fibres);
-  color: #2d241f;
-  transform: rotate(-.35deg);
-}
-.mrp-monthname {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 8px 4px;
-  border-bottom: 3px double #463b2c;
-}
-.mrp-monthname b {
-  font-size: 21px;
-  color: var(--redpen);
-  letter-spacing: .15em;
-}
-.mrp-monthname span { font-size: 14px }
-.mrp-calendar {
-  display: grid;
-  grid-template-columns: repeat(7,minmax(0,1fr));
-  grid-auto-rows: var(--cell);
-  grid-template-rows: 27px;
-  background: repeating-linear-gradient(0deg,#58492e50 0 1px,transparent 1px var(--cell));
-}
-.mrp-calendar > * {
-  display: grid;
-  align-items: center;
-  text-align: center;
-  font-size: 14px;
-}
-.mrp-calendar > :first-child { color: var(--redpen) }
-.mrp-calendar > .mrp-past { color: #6e583e; font: 16px var(--numbers) }
-.mrp .mrp-day {
-  place-items: center;
-  min-height: 0;
-  font: 700 19px var(--numbers);
-  color: #682519;
-  border-radius: 50%;
-}
-.mrp .mrp-day::before {
-  content: '';
-  position: absolute;
-  width: min(95%,calc(var(--cell) - 3px));
-  height: 90%;
-  border-radius: 49% 45% 54% 44%;
-  border: 2px solid #86311e;
-  transform: rotate(-9deg);
-}
-.mrp .mrp-day:nth-child(even)::before { transform: rotate(17deg) }
-.mrp .mrp-day:focus-visible { outline-color: #302828 }
-.mrp .mrp-day.mrp-used { color: #482a19 }
-.mrp .mrp-day.mrp-used::before { border-style: dashed; border-width: 1px; background-color: #70321a20 }
-.mrp .mrp-day[aria-pressed=true] { color: #fff7dc; z-index: 1 }
-.mrp .mrp-day[aria-pressed=true]::before { z-index: -1; background-color: var(--redpen); border-style: solid }
-@media (hover:hover) {
-  .mrp .mrp-day:not(:disabled):hover {
-    color: #35180d;
-    background-color: transparent;
-    box-shadow: inset 0 0 0 1px #93353047;
+@container monitor (max-width: 550px) and (max-aspect-ratio: 6/5) {
+  .mrp-note, .mrp-controls {
+    position: static;
+    transform: none;
+    margin: 9px auto;
   }
-  .mrp .mrp-day[aria-pressed=true]:hover { color: #fff7dc }
-  .mrp .mrp-confirm:not(:disabled):hover { background-color: #873526 }
-  .mrp .mrp-choice:not(:disabled):hover, .mrp .mrp-time:not(:disabled):hover,
-  .mrp .mrp-event:not(:disabled):hover { border-color: #e3c399 }
-}
-.mrp-quote {
-  display: flex;
-  align-items: center;
-  min-height: 62px;
-  padding: 8px 5px;
-  color: #efcda6;
-  font: 15px/1.45 var(--type);
-  text-wrap: pretty;
-}
-.mrp .mrp-event {
-  width: 100%;
-  padding: 0 15px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.mrp .mrp-event + .mrp-event { margin-top: 6px }
-.mrp-entered { font-variant-numeric: tabular-nums; color: #ebc98e }
-@media (max-width: 358px), (max-height: 805px) {
-  .mrp { padding-top: 0; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); padding-bottom: max(10px, env(safe-area-inset-bottom)) }
-  .mrp .mrp-guide { font-size: 14px; padding: 7px 0 }
-  .mrp .mrp-scrap { font-size: 16px; padding-block: 13px 17px }
-  .mrp-photo { margin-bottom: 13px }
-  .mrp-row { margin-top: 5px; gap: 5px; font-size: 15px }
-  .mrp .mrp-confirm { min-height: 46px }
-  .mrp .mrp-status { padding: 4px 0; min-height: 30px }
-  .mrp .mrp-choice, .mrp .mrp-event { min-height: 44px }
-  .mrp .mrp-event + .mrp-event { margin-top: 4px }
-  .mrp-quote { font-size: 14px; min-height: 54px; padding-block: 5px }
-  .mrp-month { padding: 5px 6px 7px; --cell: 44px }
-  .mrp-calendar {
-    grid-template-rows: 25px 25px 25px var(--cell) var(--cell) 25px;
-    background: none;
-  }
-  .mrp-calendar > span { border-bottom: 1px solid #58492e30 }
-}
-@media (orientation: landscape) and (max-height: 684px) and (min-width: 540px) {
-  .mrp .mrp-page { width: min(100%, 790px) }
-  .mrp .mrp-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0,.88fr);
-    column-gap: 16px;
-    align-items: center;
-  }
-  .mrp .mrp-month { grid-row: 1/5 }
-  .mrp .mrp-quote, .mrp .mrp-event, .mrp .mrp-row { grid-column: 2 }
-  .mrp .mrp-slip { grid-column: 1; grid-row: 1/3 }
-  .mrp .mrp-photo { grid-column: 1; grid-row: 3/6; margin: 3px auto 5px }
-  .mrp .mrp-row:nth-child(3) { grid-row: 2 }
-  .mrp .mrp-row:nth-child(4) { grid-row: 3 }
-  .mrp .mrp-row:nth-child(5) { grid-row: 4 }
-  .mrp-diary .mrp-page, .mrp-cctv .mrp-page {
-    display: grid;
-    grid-template-columns: 1fr 1.35fr;
-    grid-template-rows: auto 1fr auto auto;
-    column-gap: 20px;
-  }
-  .mrp-diary .mrp-body, .mrp-cctv .mrp-body { grid-column: 2; grid-row: 1/5; display: block }
-  .mrp-diary .mrp-guide, .mrp-cctv .mrp-guide { text-wrap: pretty }
-  .mrp .mrp-scrap { --line: 21px; padding-top: 11px; padding-bottom: 14px }
-  .mrp .mrp-pieces { gap: 4px }
-  .mrp .mrp-glass { max-height: max(145px, calc(100dvh - 215px)); margin: auto }
-  .mrp-identity .mrp-page, .mrp-dates .mrp-page {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0,.88fr);
-    column-gap: 16px;
-  }
-  .mrp-identity .mrp-body, .mrp-dates .mrp-body { grid-column: 1/-1 }
-  .mrp-identity .mrp-guide, .mrp-dates .mrp-guide { align-self: center; padding: 2px 0; line-height: 1.4 }
-  .mrp-dates .mrp-month { padding-block: 3px }
-  .mrp-dates .mrp-monthname b { font-size: 18px }
-  .mrp-dates .mrp-monthname { padding-bottom: 1px }
-  .mrp-identity .mrp-photo { max-width: 325px }
-  .mrp-identity .mrp-slip { padding: 6px 10px }
-  .mrp-identity .mrp-sliphead { padding-bottom: 4px }
-  .mrp-identity .mrp-record span { padding-block: 2px }
-  .mrp-identity .mrp-status, .mrp-dates .mrp-status { align-self: center }
-  .mrp-dates .mrp-confirm { margin-top: 5px }
-}
-@media (max-height: 640px) {
-  .mrp { padding-bottom: max(5px, env(safe-area-inset-bottom)) }
-  .mrp .mrp-status { min-height: 26px; padding: 2px 0 }
-  .mrp-month { padding-block: 3px }
-  .mrp-monthname { padding-bottom: 1px }
-  .mrp-monthname b { font-size: 18px }
-  .mrp-calendar { grid-template-rows: 21px 21px 21px var(--cell) var(--cell) 21px }
-  .mrp-slip { padding: 6px 10px }
-  .mrp-sliphead { padding-bottom: 4px }
-  .mrp-record span { padding-block: 2px }
-  .mrp-photo { margin-bottom: 6px }
-  .mrp-monitorHead { padding-block: 7px }
-  .mrp-unit { padding-bottom: 8px }
-  .mrp-deck { padding-block: 0 }
-}
-/* Share the table heading with the instruction so the last date and submit
-   stay on screen together. A long hint can still grow to its natural size. */
-@media (max-width: 539px) and (max-height: 610px), (orientation:landscape) and (min-width:540px) and (max-height:370px) {
-  .mrp .mrp-status:empty { min-height: 7px }
-  .mrp-dates .mrp-page { display: grid; grid-template-columns: auto 1fr auto }
-  .mrp-dates .mrp-head { display: contents }
-  .mrp-dates .mrp-place { grid-area: 1/1; align-self: center; padding-left: 6px; letter-spacing: .06em }
-  .mrp-dates .mrp-help { grid-area: 1/3 }
-  .mrp-dates .mrp-guide { grid-area: 1/2; padding: 1px 4px; align-self: center; line-height: 1.4; text-align: center }
-  .mrp-dates .mrp-body, .mrp-dates .mrp-status, .mrp-dates .mrp-confirm { grid-column: 1/-1 }
-  .mrp-dates .mrp-quote { min-height: 47px; padding-block: 3px; line-height: 1.4 }
-}
-@media (orientation:landscape) and (min-width:540px) and (max-height:370px) {
-  .mrp .mrp-scrap { --line: 20px; padding-block: 9px 10px }
-  .mrp .mrp-pieces { gap: 2px }
-  .mrp-identity .mrp-body, .mrp-dates .mrp-body { display: contents }
-  .mrp-identity .mrp-slip { grid-row: 2/4; align-self: end }
-  .mrp-identity .mrp-photo { grid-row: 4/6; max-width: 278px; padding-block: 5px 2px; align-self: start }
-  .mrp-identity .mrp-status:empty { min-height: 0; padding: 0 }
-  .mrp-identity .mrp-status, .mrp-dates .mrp-status { grid-area: 6/1/7/-1 }
-  .mrp-identity .mrp-confirm { grid-area: 5/2; margin-top: 5px }
-  .mrp-dates .mrp-page { grid-template-columns: auto 1fr auto 44%; column-gap: 4px }
-  .mrp-dates .mrp-month { grid-area: 2/1/6/4; align-self: center }
-  .mrp-dates .mrp-event, .mrp-dates .mrp-confirm { grid-column: 4; margin-left: 3px }
-  .mrp-dates .mrp-quote { grid-area: 1/4; min-height: 45px; padding-block: 2px; line-height: 1.35 }
-  .mrp .mrp-guide { padding: 2px 0; line-height: 1.4 }
-  .mrp .mrp-glass { max-height: max(128px, calc(100dvh - 193px)) }
-  .mrp .mrp-unit { padding-inline: 6px }
-  .mrp .mrp-time { font-size: 14px }
-}
-@media (orientation:landscape) and (min-width:540px) and (max-width:620px) {
-  .mrp .mrp-page, .mrp .mrp-body { column-gap: 10px }
-  .mrp .mrp-stamp { font-size: 14px; padding-inline: 3px }
-  .mrp .mrp-sliphead strong { font-size: 16px; letter-spacing: .06em }
-  .mrp .mrp-time { font-size: 14px }
-  .mrp .mrp-row { gap: 4px; font-size: 14px }
-  .mrp .mrp-event { padding-inline: 8px }
-  .mrp .mrp-place { padding-left: 6px; letter-spacing: .06em }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mrp button { transition: none !important }
+  .mrp-controls { width: min(92%, 320px) }
 }
