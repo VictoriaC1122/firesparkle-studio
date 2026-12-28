@@ -1,8 +1,8 @@
-import {puzzle} from './puzzles.js?v=dd264dd6b0051e68'
-import {roam,shortcuts,drawShortcut} from './roam.js?v=dd264dd6b0051e68'
+import {puzzle} from './puzzles.js?v=58c26288694936ba'
+import {roam,shortcuts,drawShortcut} from './roam.js?v=58c26288694936ba'
 
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=dd264dd6b0051e68'
+const url=path=>path+'?v=58c26288694936ba'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -162,7 +162,7 @@ function help(){
 $('help').onclick=help
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v2.15.0　#171')
+  add(p,'small','明日　／　第一章　為妳　 v2.15.1　#172')
   add(p,'h3',floorName(state.room))
   const row=add(p,'div',null,'row')
   button(row,'繼續',back);button(row,'玩法',help)
