@@ -1067,6 +1067,81 @@
       "ipad": [],
       "verifiedOn": "2026-11-18",
       "retrievedOn": "2026-11-18"
+    },
+    "strategic-management": {
+      "trackId": 6852306712,
+      "name": "策略管理",
+      "version": "1.0",
+      "source": "https://apps.apple.com/tw/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86/id6852306712?uo=4",
+      "iphone": [
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-01.b012e841fd5e.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/43/f7/e543f7c8-5593-22b5-81bc-6ae7cf4afbd4/01-Today-S-large.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/43/f7/e543f7c8-5593-22b5-81bc-6ae7cf4afbd4/01-Today-S-large.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 158934
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-02.060be9561172.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b1/aa/4c/b1aa4c12-ed37-8311-d163-5361dfcfba5b/02-Daily.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/b1/aa/4c/b1aa4c12-ed37-8311-d163-5361dfcfba5b/02-Daily.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 108635
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-03.ad8f239d3bb8.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3c/d0/1a/3cd01ae3-61b9-deb1-f532-f156d72acb25/03-Prompt.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3c/d0/1a/3cd01ae3-61b9-deb1-f532-f156d72acb25/03-Prompt.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 125442
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-04.a27090df6a27.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f6/cf/13/f6cf13f2-d6a8-eaf9-2cec-bfc2a7ed8a7f/04-Answer.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f6/cf/13/f6cf13f2-d6a8-eaf9-2cec-bfc2a7ed8a7f/04-Answer.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 248734
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-05.dd7e18d1e392.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a8/5f/18/a85f18da-6e41-d55b-63fb-145333035641/05-Theory.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a8/5f/18/a85f18da-6e41-d55b-63fb-145333035641/05-Theory.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 198113
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-06.41c045187f2a.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/11/9f/dc/119fdcfa-6862-8fa9-370e-68812b7028a8/06-Compare.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/11/9f/dc/119fdcfa-6862-8fa9-370e-68812b7028a8/06-Compare.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 127686
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-07.e14b46729e2b.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/34/d8/4834d80b-8c5b-c317-1cef-b85b1d53187d/07-Papers.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/34/d8/4834d80b-8c5b-c317-1cef-b85b1d53187d/07-Papers.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 121492
+        },
+        {
+          "file": "/assets/screenshots/strategic-management/iphone-08.aef5718f2cf6.jpg",
+          "source": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/bf/6d/82/bf6d8234-1dea-e563-80c6-c8f4f67972f9/08-Calendar.jpg/1400x1400bb.jpg",
+          "original": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/bf/6d/82/bf6d8234-1dea-e563-80c6-c8f4f67972f9/08-Calendar.jpg/320x480bb.jpg",
+          "width": 644,
+          "height": 1400,
+          "bytes": 130117
+        }
+      ],
+      "ipad": [],
+      "verifiedOn": "2026-12-29",
+      "retrievedOn": "2026-12-29"
     }
   },
   "verifiedOn": "2026-11-18"

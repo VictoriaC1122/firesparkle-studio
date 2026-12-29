@@ -2444,6 +2444,27 @@
       "evidenceFile": "6830942101-policy-evidence.json",
       "compiledZh": "2026 年 11 月 16 日",
       "compiledEn": "November 16, 2026"
+    },
+    "6852306712": {
+      "appId": "6852306712",
+      "appName": "策略管理",
+      "appStoreURL": "https://apps.apple.com/tw/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86/id6852306712?uo=4",
+      "privacyURL": "https://firesparkle.com/app/strategic-management/privacy/",
+      "supportURL": "https://firesparkle.com/app/strategic-management/support/",
+      "marketingURL": "https://firesparkle.com/app/strategic-management/",
+      "contactEmail": "firesparkle.studio@gmail.com",
+      "contactEmails": [
+        "firesparkle.studio@gmail.com"
+      ],
+      "policyTextFile": "6852306712-policy-body.txt",
+      "policySourceURL": "https://firesparkle.com/app/strategic-management/privacy/",
+      "policyStatus": "full_text_available",
+      "policyCompiledDate": "2026-12-29",
+      "policyTextCharacterCount": 5138,
+      "policyTextExtraction": "Bilingual articles from the published privacy page, excluding navigation.",
+      "evidenceFile": "6852306712-policy-evidence.json",
+      "compiledZh": "2026 年 12 月 29 日",
+      "compiledEn": "December 29, 2026"
     }
   },
   "schemaVersion": 2,
@@ -2466,5 +2487,5 @@
       "victoriacheng1122@gmail.com"
     ]
   },
-  "lastUpdatedOn": "2026-11-13"
+  "lastUpdatedOn": "2026-12-29"
 }

@@ -160,6 +160,9 @@ ${renderAbout({ detail, isGame, T, esc })}
 </div><section class="section more-works"><div class="wrap"><div class="section-head reveal"><div><p class="eyebrow">${T('More from FireSparkle')}</p><h2>${L('其他作品', 'Other apps and games')}</h2></div><a class="text-link" href="/${isGame ? '#games' : '#apps'}">${isGame ? L('所有遊戲', 'All games') : L('所有 App', 'All apps')} ${arrow()}</a></div><div class="resource-list reveal">${appRows('app', others)}</div></div></section>`;
   await save(`app/${a.slug}/index.html`, page({ path: appURL(a), title: `${a.nameZhHant}｜介紹、使用方式與畫面｜花火工作室 FireSparkle.Studio`, description: `${a.shortDescription} 完整介紹、主要功能、官方畫面、使用步驟與小提醒，以及 App Store 下載連結。`, content, navGroup: isGame ? 'games' : 'apps', extraHead: galleryHead }));
 
+  // 《策略管理》的雙語隱私權與支援頁已隨 App 發布，直接沿用 public 內的原檔。
+  if (a.slug === 'strategic-management') continue;
+
   // These apps retain their already published bilingual policy pages below.
   if (!['finatlas', 'luxury-guide', 'adhd-compass', 'larry-cocktail'].includes(a.slug)) {
     const p = a.policy;

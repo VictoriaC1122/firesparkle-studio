@@ -21,7 +21,9 @@
     "https://itunes.apple.com/lookup?id=1851202446&entity=software&country=tw&limit=200&refresh=20261117031657",
     "https://itunes.apple.com/lookup?id=1851202446&entity=software&country=us&limit=200&refresh=20261117031657",
     "https://itunes.apple.com/lookup?id=1851202446&entity=software&country=tw&limit=200&refresh=20261118070218",
-    "https://itunes.apple.com/lookup?id=1851202446&entity=software&country=us&limit=200&refresh=20261118070218"
+    "https://itunes.apple.com/lookup?id=1851202446&entity=software&country=us&limit=200&refresh=20261118070218",
+    "https://itunes.apple.com/lookup?id=6852306712&country=tw&lang=zh_tw&entity=software&lookup=website",
+    "https://itunes.apple.com/lookup?id=6852306712&country=us&lang=en_us&entity=software&lookup=website"
   ],
   "rawMetadataFiles": [
     "apple-lookup-raw.json",
@@ -41,15 +43,17 @@
     "apple-lookup-2026-11-17-tw.json",
     "apple-lookup-2026-11-17-us.json",
     "apple-lookup-2026-11-18-tw.json",
-    "apple-lookup-2026-11-18-us.json"
+    "apple-lookup-2026-11-18-us.json",
+    "apple-lookup-6852306712-2026-12-29-tw.json",
+    "apple-lookup-6852306712-2026-12-29-us.json"
   ],
   "verification": {
-    "softwareAppCount": 19,
+    "softwareAppCount": 20,
     "standaloneMacAppCount": 0,
-    "scope": "2026-11-18 比對 Apple TW/US 作者清單、Search 與19個明確ID，沒有新作；更新自己來設計1.3.0、Coffee Chat1.2.3、圖解半導體1.2.2、FinAtlas1.2、ADHD Compass1.1.0。全部19款圖示重新取得並比對SHA256，同步兩網站；詳細記錄見 catalog-verification-2026-11-18.json 與 app-icons-2026-11-18.json。",
-    "publicPortfolioAppCount": 19,
-    "newAppsVerifiedOn": "2026-11-16",
-    "lastCheckedAt": "2026-11-18T07:03:18+08:00"
+    "scope": "2026-12-29 核對《策略管理》台灣與美國 App Store 版本、圖示及下載連結。新增台灣商店的 8 張 iPhone 畫面。其餘作品沿用前次清單。",
+    "publicPortfolioAppCount": 20,
+    "newAppsVerifiedOn": "2026-12-29",
+    "lastCheckedAt": "2026-12-29T03:15:48.734Z"
   },
   "apps": [
     {
@@ -620,7 +624,34 @@
       "retrievedOn": "2026-11-18",
       "englishDisplayName": "ADHD Compass",
       "englishDisplayNameSource": "Apple US lookup"
+    },
+    {
+      "trackId": 6852306712,
+      "slug": "strategic-management",
+      "nameZhHant": "策略管理",
+      "shortDescription": "準備博士班資格考，每天先練幾張理論卡，再挑一道中英對照的考古題，計時寫下自己的答案。",
+      "iconPath": "/assets/apps/6852306712.96a8ee214b8f.jpg",
+      "originalSupportUrl": "https://firesparkle.com/app/strategic-management/support/",
+      "descriptionUrls": [],
+      "trackName": "策略管理",
+      "category": "教育",
+      "genres": [
+        "教育"
+      ],
+      "storeUrl": "https://apps.apple.com/tw/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86/id6852306712?uo=4",
+      "originalStoreUrl": "https://apps.apple.com/tw/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86/id6852306712?uo=4",
+      "iconUrl": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ef/c2/8b/efc28b5e-cb57-daae-f493-87a19171d4e1/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/512x512bb.jpg",
+      "version": "1.0",
+      "versionReleasedAt": "2026-12-29T03:03:50Z",
+      "bundleId": "com.firesparkle.studia",
+      "artistId": 1851202446,
+      "artistName": "Yung Wen Cheng",
+      "minimumOsVersion": "17.0",
+      "contentRating": "4+",
+      "retrievedOn": "2026-12-29",
+      "englishDisplayName": "策略管理 · Strategic Management",
+      "englishDisplayNameSource": "Apple US lookup"
     }
   ],
-  "lastUpdatedOn": "2026-11-17"
+  "lastUpdatedOn": "2026-12-29"
 }

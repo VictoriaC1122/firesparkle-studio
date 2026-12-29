@@ -1,0 +1,55 @@
+{
+  "source": "《策略管理》1.0，台灣與美國 App Store 產品說明、iPhone 畫面與 App 實際操作項目（2026-12-29 核對）。",
+  "zh": {
+    "intro": [
+      "「三個理論各提一個假說」和「提出一個三個理論都能解釋的假說」，讀起來很像，動筆前卻得先想清楚，這題到底要寫幾個假說？",
+      "《策略管理》把企業策略與組織理論的閱讀、複習和申論練習放在一起。準備博士班資格考時，平日用幾分鐘練習回想理論，有空再挑一題完整寫過。遇到想不起來的概念，可以從題目直接回去讀相關章節。"
+    ],
+    "features": [
+      ["每日複習", "從 96 張記憶卡裡，先練今天該複習的卡，再看新題。這一輪忘記的，結束後可以馬上重練。"],
+      ["理論查閱", "從企業邊界、創新或公司治理等 32 個專章開始讀，也能直接查 35 篇個別理論。兩種讀法有些內容重疊。"],
+      ["中英申論題", "63 個答題單元整理自歷屆試卷、考題紀錄與回憶資料，另列 6 道樣題。題目與參考解答都可以中英對照。"],
+      ["英文拆題", "用 36 道練習找出題目指定的比較對象、作答項數和限制，再試試兩份各 5 題的模擬考。"]
+    ],
+    "stepDetails": [
+      "在「我的」打開「考試設定與備份」，選好每日練習量。回到「今日」點「開始練習」，先用自己的話回答，再按「看答案」評估記得多少。",
+      "在「今日」點「理論比較」。可以先看「講義精選」，或切到「自由比較」自己選兩個理論，想想它們各自如何解釋同一件事。",
+      "從「考古題」進入「歷屆考題」，選好一題就開始計時。寫完後點「查看提綱與參考解答」，逐項核對自己有沒有漏掉題目的要求。"
+    ],
+    "more": [
+      ["安排下一次複習", "跟著 30 天計畫讀，或把常忘的章節加進收藏。想固定時間練習，也可以開啟每日提醒。"],
+      ["查術語和出處", "遇到不熟的英文用詞，可以查 308 個中英術語和 179 筆參考文獻。開啟外部文獻連結需要網路。"],
+      ["整理其他科目", "準備碩士班入學考或大學課程時，可以另開科目，加入自己的理論與考題。"]
+    ],
+    "tips": [
+      "介面採繁體中文。內建教材可離線閱讀，無須登入。筆記、作答和進度存在自己的 iPhone 上，換機前記得匯出備份。",
+      "點「原始題面與來源」可以查看題目出處。回憶題的用字可能和原卷有出入，參考解答供練習使用。"
+    ]
+  },
+  "en": {
+    "intro": [
+      "Does the question ask for one hypothesis per theory, or a single hypothesis that all three theories can explain? A few words can change the structure of your answer.",
+      "Strategic Management pairs readings in business strategy and organization theory with practice for doctoral qualifying exams. Spend a few minutes on flashcards between classes, then set aside time for a full essay. If a concept slips your mind, the question links back to the relevant reading."
+    ],
+    "features": [
+      ["Daily review", "The app draws from 96 flashcards, showing cards due for review before new ones. Retry difficult cards at the end of the round."],
+      ["Theory library", "Browse 32 chapters on topics such as firm boundaries, innovation and corporate governance, or look up one of 35 individual theories. The two collections cover some of the same material."],
+      ["Bilingual essays", "Practice with 63 units drawn from exam papers, question records and recollections. Six sample questions are listed separately. Prompts and model answers are available in Traditional Chinese and English."],
+      ["Reading exam prompts", "Work through 36 English exercises on what to compare, how many answers to give and which arguments to exclude. Then try two mock exams with five questions each."]
+    ],
+    "stepDetails": [
+      "Set your daily target in 考試設定與備份 under 我的. Open 今日 and tap 開始練習. Answer in your own words, then tap 看答案 to check your answer and rate your recall.",
+      "Open 理論比較 from 今日. Pick a suggested pair under 講義精選 or use 自由比較 to choose two theories. How would each explain the same event?",
+      "Open 歷屆考題 under 考古題, pick a question and start the timer. After writing your draft, tap 查看提綱與參考解答 to see whether you addressed each part of the question."
+    ],
+    "more": [
+      ["Plan your next review", "Follow the 30-day plan or bookmark chapters you want to revisit. You can set a daily reminder for a time that suits you."],
+      ["Look up terms and sources", "Browse 308 bilingual terms and 179 references. You need an internet connection to open external links."],
+      ["Study another subject", "Create a separate subject for a graduate entrance exam or undergraduate course and add your own theories and questions."]
+    ],
+    "tips": [
+      "The interface is in Traditional Chinese. The built-in materials work offline without an account. Your notes, drafts and progress stay on your iPhone. Export a backup before changing phones.",
+      "Tap 原始題面與來源 for source notes. Recalled questions may differ from the original exam wording. Model answers are for practice."
+    ]
+  }
+}

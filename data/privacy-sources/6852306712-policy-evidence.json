@@ -1,0 +1,9 @@
+{
+  "appId": "6852306712",
+  "retrievedOn": "2026-12-29",
+  "source": "https://firesparkle.com/app/strategic-management/privacy/",
+  "renderer": "public/app/strategic-management/privacy/index.html",
+  "rendererSha256": "835322d91735b327f17c618073f47fd66cb0ac76dedd7b1b444bcb94882dcdf2",
+  "baselineCommit": "c2b2b278e8d9d1247f84551a4195035d1fe57c5c",
+  "notes": "Previously published bilingual privacy and support pages are preserved verbatim."
+}

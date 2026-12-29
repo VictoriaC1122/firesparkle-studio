@@ -40,7 +40,7 @@ export const order = [
   'compound-calculator', 'easy-draw', 'larry-cocktail', 'crypto-dictionary', 'vitamins',
   'stock-simulator', 'pr-diary', 'time-manager', 'dream-journal', 'design-it',
   'coffee-chat', 'perfect-pig', 'milebutler', 'future-major-guide', 'semiconductors-illustrated',
-  'paper-reading-desk', 'finatlas', 'luxury-guide', 'adhd-compass',
+  'paper-reading-desk', 'finatlas', 'luxury-guide', 'adhd-compass', 'strategic-management',
 ];
 
 export const categoryEn = {
@@ -56,6 +56,12 @@ export const genreEn = {
 // 每款 App：分類、中文簡稱、英文名稱與中英文簡介
 // accent：作品主色〔淺色模式, 深色模式〕，取自各 App 的 AccentColor 或主題色；只用於作品頁、隱私頁與支援頁的細線和小標記，全站仍以古金色為主
 export const apps = {
+  'strategic-management': {
+    accent: ['#143a59', '#ffcb78'],
+    category: '學習與規劃', short: '策略管理', en: 'Strategic Management',
+    shortDescription: '準備博士班資格考，每天先練幾張理論卡，再挑一道中英對照的考古題，計時寫下自己的答案。',
+    enDesc: 'Prepare for doctoral qualifying exams with daily flashcards and past questions in Chinese and English.',
+  },
   'adhd-compass': {
     accent: ['#665596', '#b9a9df'],
     category: '生活記錄', short: 'ADHD Compass', en: 'ADHD Compass',

@@ -413,5 +413,30 @@
       "https://apps.apple.com/tw/app/id6830942101",
       "https://apps.apple.com/us/app/id6830942101"
     ]
+  },
+  "strategic-management": {
+    "steps": [
+      {
+        "en": "Review 3, 5 or 10 flashcards a day.",
+        "zh": "每天練 3、5 或 10 張記憶卡。"
+      },
+      {
+        "en": "Compare two theories side by side.",
+        "zh": "把容易混淆的兩個理論放在一起比較。"
+      },
+      {
+        "en": "Write a timed answer, then check the outline and model answer.",
+        "zh": "先計時寫一遍，再對照提綱和參考解答。"
+      }
+    ],
+    "screenshots": [
+      1,
+      5,
+      3
+    ],
+    "sources": [
+      "https://apps.apple.com/tw/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86/id6852306712?uo=4",
+      "https://apps.apple.com/us/app/%E7%AD%96%E7%95%A5%E7%AE%A1%E7%90%86-strategic-management/id6852306712?uo=4"
+    ]
   }
 }

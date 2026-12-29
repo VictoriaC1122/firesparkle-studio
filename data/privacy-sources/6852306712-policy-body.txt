@@ -1,0 +1,70 @@
+iPhone 版 · 1.0
+隱私權政策
+《策略管理》是 FireSparkle.Studio 開發的 iPhone 學習工具。讀書、寫答案、做筆記都可以離線完成，無須建立帳號。
+01
+誰看得到我的筆記和作答？
+App 把你的筆記、作答和進度留在這支 iPhone 上，用來接續上次的練習、安排複習。FireSparkle.Studio 沒有接收或同步這些紀錄的伺服器。支援人員也無法從遠端讀取或找回你的筆記。
+App 沒有廣告、使用行為分析、追蹤工具或第三方服務套件。
+「每天提醒我練習」預設關閉。開啟並允許通知後，這支 iPhone 會依你選的時間發出本機提醒。通知只提醒你練習，畫面上不會出現筆記、作答或其他私人學習內容。你可以在 App 內關閉提醒，或到 iOS「設定」調整通知權限。
+02
+裝置上會保存什麼？
+選用與自訂的科目、考試類型、選填的考試日期，以及自行新增的理論和考題。
+筆記、作答草稿、收藏和最近讀過的項目。
+讀書日期、每日練習量、當天練到哪一張、已完成的任務、章節熟悉度、卡片自評與下次複習時間。
+這些紀錄存在 App 專用資料夾的 Application Support/study.json。檔案採用 iOS 的資料保護功能。手機重新開機後，要先解鎖一次，App 才能讀到這個檔案。
+依你的設定，iOS 可能把這些紀錄一起存進裝置備份。你可以透過系統或選用的備份服務管理這些副本。
+03
+匯出的檔案會存在哪裡？
+按「匯出備份」時，iOS 會讓你選擇儲存位置。匯出檔包含所有科目的學習紀錄和自訂教材。這份 JSON 檔沒有加密。能取得檔案的人可能讀到你的筆記和作答。儲存前，請看看這個資料夾還有誰能開啟。
+若你選擇雲端硬碟，檔案可能依該服務的設定同步到其他裝置。App 不會將備份寄給開發者。
+還原時，App 會讀取你選的檔案並檢查格式。按下「確認還原」後，備份會取代目前所有科目的紀錄。想留住現在的內容，請先另外匯出一份備份。
+04
+開啟文獻或聯絡支援
+點選文獻、支援或隱私權連結後，瀏覽器會開啟網站。網站可能收到 IP 位址、瀏覽器資訊等連線資料，處理方式依該網站的隱私權政策而定。App 不會在連結裡附上筆記或作答。
+你主動寄信時，FireSparkle.Studio 會收到寄件地址、信件內容和你附上的檔案，用來回信、查明問題。郵件服務也會處理這封信。來信前，請移除截圖中的私人筆記與個人資料，也請保留完整備份檔在自己手上。
+05
+如何移除學習紀錄？
+要刪掉一則筆記或作答，回到原本的章節或題目，清空文字即可。
+要移除這支 iPhone 上 App 儲存的全部紀錄，請在 iOS「設定」依序開啟「一般」、「iPhone 儲存空間」，選擇「策略管理」，再按「刪除 App」。從主畫面移除圖示，或使用會保留文件與資料的「卸載 App」，都會留下紀錄。
+先前匯出的檔案、裝置備份和已寄出的郵件仍會保留。請分別到原本的儲存位置、備份服務或信箱處理。
+隱私相關問題
+想了解資料怎麼保存，或需要我們處理先前收到的支援信件，請直接來信。詢問時不用附上學習紀錄。
+firesparkle.studio@gmail.com
+FireSparkle.Studio
+使用說明與支援
+回到頁首 ↑
+
+iPhone · Version 1.0
+Privacy policy
+Strategic Management is an iPhone study app from FireSparkle.Studio. You can read, write, and practice offline without an account.
+01
+Can the developer see my notes and drafts?
+The app keeps your notes, drafts, and progress on this iPhone so you can resume a session and review cards when they fall due. FireSparkle.Studio has no server that receives or syncs your study records. Support staff cannot read or recover them remotely.
+The app contains no ads, analytics, tracking tools, or third-party service integrations. Studying the included material does not send your study content to the developer or advertisers.
+Daily practice reminders are off by default. If you enable them and grant notification permission, the app schedules local notifications on your device. Reminder text does not include private study information. You can turn reminders off in the app or change notification permissions in iOS Settings.
+02
+What is saved on your device?
+Your selected and custom subjects, exam types, optional exam dates, theories, and questions.
+Notes, draft answers, bookmarks, and recently viewed items.
+Study dates, daily card goals, progress in the current round and study plan, completed tasks, chapter familiarity levels, card ratings, and review schedules.
+The app stores these records in Application Support/study.json inside its app container. The file uses iOS Data Protection. After a restart, the device must be unlocked once before the file can be read.
+Depending on your settings, iOS may include these records in device backups. Your system or backup service manages the storage and restoration of those backups.
+03
+Exporting and restoring your records
+You can export records for all subjects to a destination you select in the iOS file picker. The app does not encrypt the exported JSON file. Anyone with access to the file may be able to read your notes and answers. Choose a trusted location and check its sharing settings.
+If you choose a cloud storage provider, it may sync the file to other devices according to your settings. The app does not automatically send exported files to the developer.
+During import, the app reads the file you select and checks its format. Confirming a restore replaces the current records for all subjects. To keep your current work, export a separate copy first.
+04
+Opening links and contacting support
+You decide whether to open a reference, support page, or other external website. Your browser and the destination site may process connection information such as your IP address and browser details under their respective privacy policies. The app does not attach your notes or answers to those links.
+If you email support, FireSparkle.Studio receives your sender address, message, and any attachments you choose to include. We use this information to respond and troubleshoot. Your email provider also processes the message. Please leave out full backups, personal identifiers, and screenshots that show your private notes.
+05
+Removing your study records
+To remove one note or draft, open the corresponding item and clear the text. To remove the app and its local data from this iPhone, open Settings, choose General, then iPhone Storage, select Strategic Management (策略管理), and choose Delete App. Removing the icon from your Home Screen or offloading the app leaves the data in place.
+Deleting the app does not remove previously exported files, device backups, or emails already sent. Manage these copies separately in your storage location, backup service, or mailbox.
+Privacy questions
+Contact us about this policy or information you previously emailed to support. You do not need to include your study records.
+firesparkle.studio@gmail.com
+FireSparkle.Studio
+Help and support
+Back to top ↑
