@@ -1,43 +1,6 @@
-// After the tap stops there is only the voice and its words. Tapping
-// anywhere dismisses this memory, both here and in the journal.
-function hush(root,page,play,back){
-  const white=document.createElement('article')
-  white.className='story-reader story-hush'
-  white.dataset.page='1'
-  white.tabIndex=0
-  white.setAttribute('role','button')
-  white.setAttribute('aria-keyshortcuts','Enter Space E Escape R')
-  const text=document.createElement('p')
-  text.className='story-words'
-  text.textContent=page.text
-  white.append(text)
-  root.append(white)
-  white.focus({preventScroll:true})
-  let voice
-  function replay(){
-    voice?.stop()
-    voice=play(page.sound,.631)
-  }
-  function key(e){
-    if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
-    if(!['KeyR','KeyE','Enter','NumpadEnter','Space','Escape'].includes(e.code))return
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    if(!e.repeat)(e.code==='KeyR'?replay:back)()
-  }
-  replay()
-  white.onclick=back
-  window.addEventListener('keydown',key,true)
-  return ()=>{
-    voice?.stop()
-    window.removeEventListener('keydown',key,true)
-  }
-}
-
-// Chapter 1 uses the same hand-turned pages and explicit final action as
-// object_reader.gd. Closing a book never commits even on its last page.
+// All memories, live conversations and journal replays use the same subtitles.
+// Only the explicit final action commits a choice.
 export function story(book,root,{play,back,done}){
-  if(book.pages.length===1&&book.pages[0].sound==='hush')return hush(root,book.pages[0],play,back)
   const add=(parent,tag,cls,text)=>{
     const e=document.createElement(tag)
     if(cls)e.className=cls
@@ -45,20 +8,10 @@ export function story(book,root,{play,back,done}){
     parent.append(e)
     return e
   }
-  const dialogue=book.kind==='phone'||book.kind==='memory'
-  const paper=!dialogue&&!['voice','pc'].includes(book.kind)
-  const reader=add(root,'article','story-reader '+(dialogue?'story-call':paper?'story-paper':'story-voice'))
-  const sheet=dialogue?reader:add(reader,'div','story-sheet')
-  let number
-  if(dialogue)reader.setAttribute('aria-label',book.title)
-  else{
-    const heading=add(sheet,'div','story-heading')
-    add(heading,'h2','',book.title)
-    number=add(heading,'span')
-  }
-  const line=add(sheet,'p','story-words')
+  const reader=add(root,'article','story-reader story-call')
+  reader.setAttribute('aria-label',book.title)
+  const line=add(reader,'p','story-words')
   const actions=add(reader,'div','story-actions')
-  const pad=i=>String(i).padStart(2,'0')
   const total=book.pages.length
   let at=0,choice=0,voice=null,closed=false
   line.setAttribute('aria-live','polite')
@@ -94,19 +47,18 @@ export function story(book,root,{play,back,done}){
     at=n
     const page=book.pages[at]
     reader.dataset.page=String(at+1)
-    if(number)number.textContent=pad(at+1)+'　/　'+pad(total)
     line.textContent=page.text
     actions.replaceChildren()
-    if(at+1<total)button(dialogue?'下一段':'下一頁','next',()=>turn(at+1))
+    if(at+1<total)button('下一段','next',()=>turn(at+1))
     else if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))
     else if(book.action)button(book.action,'commit',()=>commit())
     else button('收起','close',back)
-    if(at>0)button(dialogue?'上一段':'上一頁','prev',()=>turn(at-1))
+    if(at>0)button('上一段','prev',()=>turn(at-1))
     if(page.sound)button('重聽','replay',replay)
     if(at+1<total||book.action||book.choices)button('收起','close',back)
     select(0)
     root.scrollTop=0
-    play(paper?'paper':'click',.20)
+    play('click',.20)
     replay()
   }
   function key(event){

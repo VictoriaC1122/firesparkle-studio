@@ -1,14 +1,14 @@
-import {puzzle} from './puzzles.js?v=42a637443f5de1b3'
-import {story} from './story.js?v=42a637443f5de1b3'
-import {awakening,stopAwakening} from './awakening.js?v=42a637443f5de1b3'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=42a637443f5de1b3'
+import {puzzle} from './puzzles.js?v=4d8b352e3e88e3e0'
+import {story} from './story.js?v=4d8b352e3e88e3e0'
+import {awakening,stopAwakening} from './awakening.js?v=4d8b352e3e88e3e0'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=4d8b352e3e88e3e0'
 
-import {haunt} from './haunt.js?v=42a637443f5de1b3'
-import {household} from './household.js?v=42a637443f5de1b3'
-import {scene} from './scene.js?v=42a637443f5de1b3'
+import {haunt} from './haunt.js?v=4d8b352e3e88e3e0'
+import {household} from './household.js?v=4d8b352e3e88e3e0'
+import {scene} from './scene.js?v=4d8b352e3e88e3e0'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=42a637443f5de1b3'
+const url=path=>path+'?v=4d8b352e3e88e3e0'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -129,7 +129,7 @@ const mobile=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAg
   (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
 // A process termination bypasses JS errors and WebGL context-lost events.
 // Keep just the interrupted step locally and outside the actual save slot.
-const launchKey=storage+'.launch.42a637443f5de1b3'
+const launchKey=storage+'.launch.4d8b352e3e88e3e0'
 const interrupted=mobile&&load(launchKey,null)
 const steps={start:'準備資料',mesh:'載入房間',shaders:'準備畫面',textures:'載入材質',lighting:'準備光影','first-frame':'顯示場景'}
 const safe=!!(interrupted&&Object.hasOwn(steps,interrupted))
@@ -473,7 +473,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.7　#182')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.9　#184')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -1035,11 +1035,9 @@ function memory(id,done){
   const book=clips.story[id]
   const root=popup(book.title)
   dispose=story(book,root,{play,back,done})
-  if(root.querySelector('.story-call')){
-    // Keep the last rendered view in place without drawing a second copy.
-    $('play').hidden=false
-    $('play').inert=true
-  }
+  // Keep the last rendered view in place without drawing a second copy.
+  $('play').hidden=false
+  $('play').inert=true
 }
 function finishMemory(){
   if(F.last_memory)return

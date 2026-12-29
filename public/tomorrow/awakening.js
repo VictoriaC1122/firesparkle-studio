@@ -1,6 +1,11 @@
 // Chapter I — hud.intro, game.wake and game.mood. The white screen runs
 // before the awakening clock. A skip shortens only the white screen.
-const white=2.75, end=8.52
+const thoughts=['這是哪裡？','我叫什麼名字？','……什麼都想不起來。']
+const beat=2.75, white=beat*thoughts.length, end=8.52
+// Saved games and the house clock use 2.75 for the moment the room appears.
+// Stretch only the white sequence, preserving every post-wake timestamp.
+const fromSave=t=>t<beat?t*thoughts.length:white+(t-beat)
+const toSave=t=>t<white?t/thoughts.length:beat+(t-white)
 let stop
 export function stopAwakening(){stop?.()}
 
@@ -20,14 +25,14 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
   }
   const breath=layer('wakeBreath'),caption=layer('wakeLine'),veil=layer('awakening')
   const question=document.createElement('span')
-  question.textContent='這是哪裡？'
+  question.setAttribute('role','status')
   veil.appendChild(question)
   caption.setAttribute('role','status')
   const input=new AbortController()
   const sounds=[]
-  let elapsed=Number.isFinite(state.opening)?Math.max(0,state.opening):0
+  let elapsed=fromSave(Number.isFinite(state.opening)?Math.max(0,state.opening):0)
   let last=performance.now(),ticket=0,awake=false
-  state.opening=elapsed
+  state.opening=toSave(elapsed)
   scene.classList.add('awakening','waking','before-aim')
 
   function resetClock(){last=null}
@@ -49,8 +54,7 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
     question.remove()
     veil.style.pointerEvents='none'
     if(signal){
-      // audio.gd attenuates one-shots another 3.5 dB. No vocal track
-      // accompanies either of the two internal questions.
+      // audio.gd attenuates one-shots another 3.5 dB. The thoughts are silent.
       sounds.push(play('threshold',.211),play('phone_ring',.299))
     }
     ready?.()
@@ -59,7 +63,10 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
 
   function paint(){
     if(!awake){
-      question.style.opacity=smooth(.43,.86,elapsed)
+      const index=Math.floor(elapsed/beat),age=elapsed-index*beat
+      if(question.textContent!==thoughts[index])question.textContent=thoughts[index]
+      const start=index===0 ? .43 : 0
+      question.style.opacity=smooth(start,start+.43,age)*(1-smooth(beat-.36,beat,age))
       return
     }
     const age=elapsed-white
@@ -75,7 +82,8 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
 
   function advance(to){
     const before=elapsed
-    elapsed=state.opening=to
+    elapsed=to
+    state.opening=toSave(to)
     if(!awake&&elapsed>=white)wake(true)
     if(before<white+3.13&&elapsed>=white+3.13){
       sounds.push(play('horror_entry_latch',.299))
