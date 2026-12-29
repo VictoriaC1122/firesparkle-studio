@@ -72,7 +72,8 @@
 }
 .story-call .story-actions{margin-top:clamp(24px,8dvh,70px);gap:6px}
 .story-call .story-actions button{min-width:72px;flex:0 1 auto;min-height:46px;padding:.38em .72em}
-.story-call .story-actions button.chosen{color:#ffd693;text-decoration:underline;text-underline-offset:.44em}
+#modal:has(.story-call) header button:focus-visible,.story-call .story-actions button:focus-visible,
+.story-call .story-actions button.chosen{outline:none;color:#ffd693;text-decoration:underline;text-underline-offset:.44em}
 @media(max-height:520px){
   .story-reader.story-call{margin-bottom:0}
   .story-call .story-actions{margin-top:16px}

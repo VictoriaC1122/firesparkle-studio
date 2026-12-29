@@ -1,14 +1,14 @@
-import {puzzle} from './puzzles.js?v=4d8b352e3e88e3e0'
-import {story} from './story.js?v=4d8b352e3e88e3e0'
-import {awakening,stopAwakening} from './awakening.js?v=4d8b352e3e88e3e0'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=4d8b352e3e88e3e0'
+import {puzzle} from './puzzles.js?v=cb38d2257e0bea9b'
+import {story} from './story.js?v=cb38d2257e0bea9b'
+import {awakening,stopAwakening} from './awakening.js?v=cb38d2257e0bea9b'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=cb38d2257e0bea9b'
 
-import {haunt} from './haunt.js?v=4d8b352e3e88e3e0'
-import {household} from './household.js?v=4d8b352e3e88e3e0'
-import {scene} from './scene.js?v=4d8b352e3e88e3e0'
+import {haunt} from './haunt.js?v=cb38d2257e0bea9b'
+import {household} from './household.js?v=cb38d2257e0bea9b'
+import {scene} from './scene.js?v=cb38d2257e0bea9b'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=4d8b352e3e88e3e0'
+const url=path=>path+'?v=cb38d2257e0bea9b'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -38,6 +38,16 @@ if(['door','outside','down'].includes(state.view)){
   if(state.view==='down')state.pose={foot:[.96,-3,8.51],yaw:0,pitch:-.14}
 }
 if(F.table)F.last_memory=true
+// A previous build allowed a preview, then made the player hang up after
+// six lines. Resume that slot at the first unheard line, with no new ring.
+if(state.pending==='missed')state.pending=''
+if(!F.done&&(state.pending==='ending'||state.pending==='call'||F.answered||F.door_echo)){
+  if(!Number.isInteger(state.call_page))state.call_page=F.answered||F.door_echo||state.pending==='ending'?6:0
+  if(state.call_page>=6)F.knock=F.door_echo=true
+  F.answered=F.last_memory=state.begun=true
+  state.pending='call'
+  delete state.opening
+}
 if(F.monitor_damaged)F.damaged=true
 if(F.cache&&!F.damaged)F.monitor_near=true
 if(F.touched)F.bed_touched=true
@@ -129,7 +139,7 @@ const mobile=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAg
   (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
 // A process termination bypasses JS errors and WebGL context-lost events.
 // Keep just the interrupted step locally and outside the actual save slot.
-const launchKey=storage+'.launch.4d8b352e3e88e3e0'
+const launchKey=storage+'.launch.cb38d2257e0bea9b'
 const interrupted=mobile&&load(launchKey,null)
 const steps={start:'準備資料',mesh:'載入房間',shaders:'準備畫面',textures:'載入材質',lighting:'準備光影','first-frame':'顯示場景'}
 const safe=!!(interrupted&&Object.hasOwn(steps,interrupted))
@@ -148,7 +158,7 @@ function prepare(){
 prepare()
 
 // A single AudioContext is unlocked by the first gesture, including on iOS.
-let context,master,air,ring,wet,tv
+let context,master,air,ring,wet,tv,callPaused=false
 const effects=new Map(),loadingEffects=new Map(),sources=new Set()
 const soundBudget=12*1024*1024
 let soundBytes=0
@@ -187,7 +197,14 @@ function unlock(){
     master=context.createGain();master.connect(context.destination)
   }catch{return}
   master.gain.value=gainValue()
-  if(['suspended','interrupted'].includes(context.state)&&!document.hidden)context.resume().catch(()=>{})
+  if(!callPaused&&['suspended','interrupted'].includes(context.state)&&!document.hidden)context.resume().catch(()=>{})
+}
+// The walker and ambience are stopped while the receiver is up. Freeze
+// Web Audio's clock so an interrupted line resumes at the same syllable.
+function pauseReceiver(paused){
+  callPaused=paused
+  if(paused)context?.suspend().catch(()=>{})
+  else resumeSound()
 }
 // After a call or app switch, Safari can require another user gesture.
 function resumeSound(){
@@ -210,7 +227,10 @@ function play(name,volume=.47,loop=false,settings={},position=null){
   let pan=source&&ctx.createStereoPanner?.()
   node.loop=loop;node.connect(gain)
   if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master)
-  const instance={volume,loop,mix(level=instance.volume,pitch=rate,at=source){
+  const instance={volume,loop,
+  get ended(){return !node},
+  get waiting(){return node&&(!node.buffer||ctx.state!=='running')},
+  mix(level=instance.volume,pitch=rate,at=source){
     if(!node)return
     instance.volume=level;rate=pitch;source=at
     const pose=data?.rig?.pose
@@ -255,7 +275,7 @@ function ambience(){
   if(!running){wet?.stop();wet=null}else if(!wet)wet=play('water_near',.22,true)
   const listening=exploring&&H?.fx.inside&&!F.box
   if(!listening){tv?.stop();tv=null}else if(!tv)tv=play('listen_tv',.5,true,{at:[-.43,4.17,2.53],reach:4.6})
-  const calling=exploring&&((F.last_memory&&!F.answered)||F.door_echo)
+  const calling=exploring&&F.last_memory&&!F.answered
   const ringVolume=state.room==='dining'?.47:.25
   if(!calling||ring?.volume!==ringVolume){ring?.stop();ring=null}
   if(calling&&!ring)ring=play('phone_ring',ringVolume,true)
@@ -352,7 +372,7 @@ function show(next){
     let last=performance.now()
     const follow=t=>{
       if(mode!=='modal')return
-      if(!document.hidden&&!parents.length){
+      if(!document.hidden&&!parents.length&&state.pending!=='call'){
         const dt=Math.min(.1,(t-last)/1000),el=$('content')
         if(el.querySelector('.reading,.story-reader,.mrp-cctv,.msgdesk,.computer')){
           H.read(dt,!!el.querySelector('.mrp-cctv'));listen(dt)
@@ -473,7 +493,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.9　#184')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.10　#185')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -497,7 +517,7 @@ function pauseMenu(){
       button(files,label,()=>child(()=>id==='mingri_laptop'?messages():read(id,true)))
     }
   }
-  const memories={bell:F.bell,water:F.tap,cloth:F.floor_seen,mother_coat:F.recorder_seen,table:F.last_memory,call:F.answered}
+  const memories={bell:F.bell,water:F.tap,cloth:F.floor_seen,mother_coat:F.recorder_seen,table:F.last_memory}
   if(Object.values(memories).some(Boolean)){
     add(p,'h4','回想')
     const files=add(p,'div',null,'files')
@@ -580,7 +600,6 @@ function inspect(){
   if(mode==='walk'&&!transition&&!H.blocked()&&!actionWait&&!state.waterDelay&&!$('walk').classList.contains('waking')&&target&&!$('use').hidden){
     const id=target
     if((id==='inspect'||data.notes[id])&&H.reacting())return
-    if(id==='entry'&&H.fx.opacity.last){H.ask('last');return}
     target=null
     use(id)
     walker.update()
@@ -1031,20 +1050,57 @@ function monitor(){
   dispose=puzzle('cctv',el,{data,url,say,seenLens:()=>!!F.monitor_near,
     sawLens:()=>mark('monitor_near'),sound:name=>play(name,.29),done:back})
 }
-function memory(id,done){
+function memory(id,done,call){
   const book=clips.story[id]
   const root=popup(book.title)
-  dispose=story(book,root,{play,back,done})
   // Keep the last rendered view in place without drawing a second copy.
   $('play').hidden=false
   $('play').inert=true
+  dispose=story(book,root,{play,back,done,call})
 }
 function finishMemory(){
   if(F.last_memory)return
   F.table=true;mark('last_memory');play('listen_stairs',.79);ambience()
 }
-function hangUp(){H.hangUp()}
+function telephone(){
+  if(!F.last_memory){say('電話沒響。');return}
+  if(!F.answered){
+    state.pending='call'
+    state.call_page=0
+    mark('answered')
+    play('receiver',.316)
+  }
+  const pages=clips.story.call.pages
+  const afterKnock=pages.findIndex(p=>p.sound==='still_here')
+  let shot=''
+  function camera(id){
+    if(shot===id)return
+    shot=id
+    if(id==='figure')walker.cutaway(views.figure,1.33,85)
+    else walker.cutaway(views.phone,1.25,43)
+  }
+  memory('call',finish,{
+    start:Math.max(0,Math.min(pages.length-1,state.call_page)),
+    pause:$('back'),hold:pauseReceiver,
+    position(at){
+      state.call_page=at
+      if(at>=afterKnock)H.revealWire()
+      camera(F.door_echo?'phone':'ring')
+      save()
+    },
+    bridge(at){
+      if(at+1!==afterKnock||F.knock)return ''
+      H.callKnock()
+      camera('figure')
+      return data.phoneMemory
+    }
+  })
+}
 function finish(){
+  state.pending=''
+  delete state.call_page
+  dispose?.();dispose=null
+  $('content').replaceChildren()
   mark('done');stopAwakening();show('end')
 }
 function use(key){
@@ -1163,17 +1219,11 @@ function use(key){
       F.scrap_found=F.sister_trace_matched=true;read(key);break
     case 'study_drawer':read('service_crosscheck');break
     case 'table':
-      if(F.door_echo){memory('ending',finish);break}
       if(!ready()){play('click',.20);break}
       if(!F.solved)mark('solved')
       memory('table',finishMemory)
       break
-    case 'phone':
-      play('receiver',.316)
-      if(F.door_echo)memory('ending',finish)
-      else if(F.last_memory)memory('call',hangUp)
-      else memory('missed')
-      break
+    case 'phone':telephone();break
     default:
       if(data.docs[key]||data.printed[key]||key==='letter')read(key)
       else if(data.lines[key]){play('pipe_tick',.35,false,1,data.points[key]);say(data.lines[key])}
@@ -1181,9 +1231,10 @@ function use(key){
 }
 function resumePending(){
   const key=state.pending
+  if(key==='call'){telephone();return}
   state.pending=''
   const id=({floor:'cloth',wall:'mother_coat',shoe:'bell'})[key]||key
-  if(clips.story[id])memory(id,({table:finishMemory,call:hangUp,ending:finish})[id])
+  if(clips.story[id])memory(id,id==='table'?finishMemory:null)
 }
 async function begin(fresh){
   unlock()

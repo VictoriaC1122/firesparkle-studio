@@ -55,7 +55,7 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
     veil.style.pointerEvents='none'
     if(signal){
       // audio.gd attenuates one-shots another 3.5 dB. The thoughts are silent.
-      sounds.push(play('threshold',.211),play('phone_ring',.299))
+      sounds.push(play('threshold',.211))
     }
     ready?.()
     if(signal)save()

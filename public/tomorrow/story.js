@@ -1,6 +1,6 @@
 // All memories, live conversations and journal replays use the same subtitles.
 // Only the explicit final action commits a choice.
-export function story(book,root,{play,back,done}){
+export function story(book,root,{play,back,done,call}){
   const add=(parent,tag,cls,text)=>{
     const e=document.createElement(tag)
     if(cls)e.className=cls
@@ -16,10 +16,55 @@ export function story(book,root,{play,back,done}){
   let at=0,choice=0,voice=null,closed=false
   line.setAttribute('aria-live','polite')
   line.setAttribute('aria-atomic','true')
+  // Only a live call advances itself. Wait for the actual voice to finish,
+  // keeping silent or muted lines on screen long enough to read.
+  let frame,elapsed=0,last=0,endedAt=null,paused=false,knocking=false
   function replay(){
+    if(closed)return
     voice?.stop()
-    const id=book.pages[at].sound
-    voice=id?play(id,.631):null
+    const page=book.pages[at]
+    line.textContent=page.text
+    knocking=false
+    voice=page.sound?play(page.sound,.631):null
+    if(!call)return
+    if(paused)call.hold(false)
+    paused=false
+    call.pause.textContent='暫停'
+    elapsed=0;endedAt=null;last=performance.now()
+    cancelAnimationFrame(frame)
+    if(at<total-1)frame=requestAnimationFrame(advance)
+  }
+  function advance(now){
+    if(closed||paused)return
+    const dt=Math.max(0,Math.min(.1,(now-last)/1000))
+    last=now
+    if(!document.hidden){
+      elapsed+=dt
+      if(knocking){
+        if(elapsed>=1.8){turn(at+1);return}
+      }else{
+        if(voice?.waiting&&elapsed>=15)voice.stop()
+        if(!voice||voice.ended)endedAt??=elapsed
+        const minimum=Math.max(2.2,Math.min(4.6,.9+.14*book.pages[at].text.length))
+        if(endedAt!==null&&elapsed>=Math.max(minimum,endedAt+.5)){
+          const thought=call.bridge(at)
+          if(!thought){turn(at+1);return}
+          line.textContent=thought
+          knocking=true;elapsed=0
+        }
+      }
+    }
+    frame=requestAnimationFrame(advance)
+  }
+  function toggle(){
+    paused=!paused
+    call.hold(paused)
+    call.pause.textContent=paused?'繼續':'暫停'
+    if(paused)cancelAnimationFrame(frame)
+    else if(at<total-1){
+      last=performance.now()
+      frame=requestAnimationFrame(advance)
+    }
   }
   function select(n){
     const buttons=actions.children
@@ -39,7 +84,7 @@ export function story(book,root,{play,back,done}){
   }
   function commit(answer){
     if(closed||at!==total-1||!(book.action||book.choices))return
-    back()
+    if(!call)back()
     done?.(answer)
   }
   function turn(n){
@@ -47,7 +92,7 @@ export function story(book,root,{play,back,done}){
     at=n
     const page=book.pages[at]
     reader.dataset.page=String(at+1)
-    line.textContent=page.text
+    call?.position(at)
     actions.replaceChildren()
     if(at+1<total)button('下一段','next',()=>turn(at+1))
     else if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))
@@ -55,10 +100,10 @@ export function story(book,root,{play,back,done}){
     else button('收起','close',back)
     if(at>0)button('上一段','prev',()=>turn(at-1))
     if(page.sound)button('重聽','replay',replay)
-    if(at+1<total||book.action||book.choices)button('收起','close',back)
+    if(!call&&(at+1<total||book.action||book.choices))button('收起','close',back)
     select(0)
     root.scrollTop=0
-    play('click',.20)
+    if(!call)play('click',.20)
     replay()
   }
   function key(event){
@@ -73,18 +118,26 @@ export function story(book,root,{play,back,done}){
       case 'Space':case 'Enter':case 'NumpadEnter':
         if(event.target.closest?.('header button'))return
         // Fall through to the currently selected action.
-      case 'KeyE':cmd=()=>actions.children[choice].click();break
-      case 'Escape':cmd=back;break
+      case 'KeyE':cmd=paused?toggle:()=>actions.children[choice].click();break
+      case 'Escape':cmd=call?toggle:back;break
       default:return
     }
     event.preventDefault()
     event.stopImmediatePropagation()
     if(!event.repeat)cmd()
   }
-  turn(0)
+  const backLabel=call?.pause.textContent
+  if(call)call.pause.onclick=toggle
+  turn(call?.start??0)
   window.addEventListener('keydown',key,true)
   return ()=>{
     closed=true
+    if(call){
+      cancelAnimationFrame(frame)
+      if(paused)call.hold(false)
+      call.pause.textContent=backLabel
+      call.pause.onclick=back
+    }
     voice?.stop()
     window.removeEventListener('keydown',key,true)
   }

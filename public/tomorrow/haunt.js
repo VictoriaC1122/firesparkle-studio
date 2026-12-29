@@ -627,12 +627,16 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       }
     }
   }
-  function knockAgain(){
-    flag('knock');opacity('last',true);spatial('knock',entry,-3,4.1)
+  // The caller stays on the line. These cues belong to the conversation,
+  // not a second walk to the front door or a second incoming call.
+  function callKnock(){
+    if(!F.answered||F.knock||F.door_echo)return
+    flag('knock');resetRoom();spatial('knock',entry,-3,4.1)
   }
-  function hangUp(){
-    if(F.answered){say(world.phoneMemory);return}
-    flag('answered');resetRoom();knockAgain();ambience()
+  function revealWire(){
+    if(!F.answered||F.door_echo)return
+    callKnock()
+    flag('door_echo');opacity('last',false);emit('cloth_shift',-9)
   }
   function events(dt){
     const [x,y,z]=cam.foot
@@ -655,16 +659,6 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       ask('shade');flag('shade');emit('echo_dining',-7,[1.8,1.1,3.6])
     }
     if(F.last_memory&&!F.answered){fx.phone=.81+.78*sin(fx.clock*5.2);animate()}
-    if(F.answered){
-      if(!F.knock)knockAgain()
-      if(o.last){
-        const gap=dist(cam.foot,p.last)
-        if(gap<1.29||watching(up(p.last,1.3),4.6,.8))ask('last')
-        if(gap<.86){
-          flag('door_echo');emit('cloth_shift',-9);ambience()
-        }
-      }
-    }
     hauntRoom(dt)
   }
 
@@ -863,7 +857,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     }
   }
   function tick(dt,pose){
-    if(stopped)return false
+    if(stopped||state.pending==='call')return false
     const {foot,front,eye,right,up:vertical}=pose
     const back=heading(front)
     cam={...pose,right:right||[back[2],0,-back[0]],
@@ -901,6 +895,6 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
   fx.drawer=F.desk_change?.239:0
   o.trail=0
   resetRoom()
-  return {tick,read,pause,stop,touch,ask,reacting:()=>!!reaction&&protectedTime>0&&captionBusy()&&captionText?.()===reaction,afterNews,afterDiary,afterMonitor,turnBack,startle,blocked,hangUp,
+  return {tick,read,pause,stop,touch,ask,reacting:()=>!!reaction&&protectedTime>0&&captionBusy()&&captionText?.()===reaction,afterNews,afterDiary,afterMonitor,turnBack,startle,blocked,callKnock,revealWire,
     discoverLine,sequence,lookingAtFeet,step,fx,trail}
 }

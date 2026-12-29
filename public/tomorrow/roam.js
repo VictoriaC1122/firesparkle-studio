@@ -1742,6 +1742,18 @@ export async function roam(canvas,url,world,api){
   return {
     compact,
     pose(){return {foot:foot.slice(),yaw,pitch}},
+    // A single frame on the existing canvas. Never move the saved player
+    // or restart input, walking physics or encounter timers during a call.
+    cutaway({spawn:[x,y,z],target:[a,b,c]},height,fov){
+      if(active||interrupted||!world.rig.pose)return
+      const eye=[x,y+height,z]
+      const turn=Math.atan2(a-x,z-c),tilt=Math.atan2(b-eye[1],hypot(a-x,c-z))
+      const front=[sin(turn)*cos(tilt),sin(tilt),-cos(turn)*cos(tilt)]
+      const right=[cos(turn),0,sin(turn)],up=[-sin(turn)*sin(tilt),cos(tilt),cos(turn)*sin(tilt)]
+      const aspect=canvas.width/canvas.height,B=Math.tan(fov*Math.PI/360)*Math.max(1,.77/aspect)
+      world.rig.tick(0,world.rig.pose)
+      draw(eye,front,right,up,B*aspect,B,api.lamp(),api.flags(),1,lastSmoke)
+    },
     enter(camera){
       refineAt=0
       if(camera){
