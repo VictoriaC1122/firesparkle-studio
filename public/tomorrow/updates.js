@@ -1,7 +1,8 @@
+import {t} from './language.js?v=dbed67ff98ef01b9'
 // The page may outlive several deployments. Compare against the running
 // script, never the query in a bookmark or a shared link.
-const current='3307055d1cd86174'
-const build=Number('188')
+const current='dbed67ff98ef01b9'
+const build=Number('189')
 const byId=id=>document.getElementById(id)
 const dialog=byId('update-dialog')
 const apply=byId('update-apply'),later=byId('update-later'),error=byId('update-error')
@@ -34,11 +35,11 @@ export function watchUpdates({surface,pause,resume,hasProgress,checkpoint}){
     returnToGame=location==='walk'
     if(returnToGame)pause()
     error.hidden=true
-    byId('update-version').textContent='明日　／　v'+latest.version+'　#'+latest.build
-    byId('update-info').textContent=hasProgress()?
+    byId('update-version').textContent=t('明日　／　v')+latest.version+'　#'+latest.build
+    byId('update-info').textContent=t(hasProgress()?
       '更新前會先儲存進度。重新整理後，按「繼續遊戲」就能接著玩。':
-      '重新整理即可使用新版。也可以稍後再更新。'
-    apply.textContent=hasProgress()?'儲存並重新整理':'重新整理'
+      '重新整理即可使用新版。也可以稍後再更新。')
+    apply.textContent=t(hasProgress()?'儲存並重新整理':'重新整理')
     dialog.showModal()
   }
   function close(){
@@ -52,7 +53,7 @@ export function watchUpdates({surface,pause,resume,hasProgress,checkpoint}){
   dialog.oncancel=event=>{event.preventDefault();close()}
   byId('update-home').onclick=()=>offer(true)
   function fail(message){
-    error.textContent=message
+    error.textContent=t(message)
     error.hidden=false
     apply.disabled=later.disabled=applying=false
   }
@@ -105,7 +106,7 @@ export function watchUpdates({surface,pause,resume,hasProgress,checkpoint}){
     addReview(panel){
       const button=document.createElement('button')
       button.id='update-review'
-      button.textContent='更新遊戲'
+      button.textContent=t('更新遊戲')
       button.hidden=!latest
       button.onclick=()=>offer(true)
       panel.append(button)

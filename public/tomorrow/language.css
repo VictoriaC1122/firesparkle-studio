@@ -1,0 +1,139 @@
+/* The bundled fonts are subsets for the traditional Chinese script. Keep a
+   full system family for each translation, including the diary and notes. */
+html[data-localized] {
+  --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+  --sans: system-ui, sans-serif;
+}
+html:lang(vi) { --serif: "Times New Roman", "Noto Serif", serif }
+html:lang(ja) {
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --sans: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  line-break: strict;
+}
+html:lang(ko) {
+  --serif: "AppleMyungjo", "Batang", "Noto Serif KR", serif;
+  --sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  word-break: keep-all;
+}
+[data-localized] :is(.paper.hand, .paper.hand p, .paper.hand h3, .watch-paper, .mrp-writing, .pantry-copy) {
+  font-family: var(--serif);
+}
+[data-localized] :is(button, .panel, .reading, .mrp, .pantry, .msn, #room, #topic, #toast, #next-step) {
+  overflow-wrap: anywhere;
+}
+[data-localized] button {max-width:100%;letter-spacing:.01em;line-height:1.35}
+[data-localized] :is(.branding a,.stamp,.cta,#resume,h2,.journal h4,#topic,.panel small,.panel h3,.panel p,#loading,#update-dialog h2,#next-step,.native-page summary) {
+  letter-spacing:.025em;
+}
+[data-localized] :is(#note,#home h2,#end h2,#awakening,#wakeLine,#next-step,#update-title) {text-wrap:balance}
+[data-localized] .links {flex-wrap:wrap;max-width:100%}
+[data-localized] .links button {white-space:nowrap}
+[data-localized] .cta {gap:1em}
+[data-localized] .cta::after {flex-shrink:0}
+[data-localized] #home h2 span {display:inline-block;padding-left:.65em}
+[data-localized] #note {max-width:43em;letter-spacing:0}
+[data-localized] #awakening span {padding-inline:var(--side);text-align:center}
+[data-localized] #wakeLine {padding-inline:var(--side)}
+[data-localized] #tools #room {white-space:normal;letter-spacing:0;line-height:1.28}
+[data-localized] #tools #crouch {letter-spacing:0}
+[data-localized] #use {letter-spacing:.01em}
+[data-localized] #modal header button {flex:none}
+[data-localized] #modal:has(.pantry) #topic {display:none}
+[data-localized] .controls {grid-template-columns: minmax(0, 2fr) minmax(0, 3fr)}
+[data-localized] .preferences label:not(.switch) {grid-template-columns:minmax(5em, 30%) minmax(0, 1fr) 3em;letter-spacing:0}
+[data-localized] .preferences .switch {letter-spacing:0}
+[data-localized] .preferences .switch input {flex:none}
+[data-localized] .journal .files {grid-template-columns:repeat(auto-fit,minmax(min(180px,46%),1fr))}
+[data-localized] .journal .files button {padding:.6em}
+[data-localized] #update-dialog {overflow:auto;overscroll-behavior:contain}
+[data-localized] #update-dialog p {line-height:1.5}
+[data-localized] .update-actions button {min-width:0;text-wrap:balance}
+[data-localized] .native-page .docTools button {min-width:0;padding-inline:.8em}
+[data-localized] .native-page .paper p {letter-spacing:0;line-height:1.65}
+[data-localized] .native-page:has(details[open]) .evidence:not(.zoom) {max-height:42dvh}
+[data-localized] .computer .status {flex-wrap:wrap}
+[data-localized] .pantry-title h2 {margin-block:.2em;line-height:1.22;text-wrap:balance}
+
+/* Let long contact names and their messages size independently. Reserve the
+   same space in the pager as on the close button, even after a page turn. */
+[data-localized] .shortcuts {white-space:pre-line;overflow-wrap:anywhere}
+[data-localized] .msn {--close-width:72px;min-width:0}
+[data-localized] .msn .message {grid-template-columns:6.3em minmax(0,1fr);gap:.5em}
+[data-localized] .msn .thread {min-height:0}
+[data-localized] .msn .pager {gap:3px;padding-right:calc(8px + var(--close-width));font-size:14px}
+[data-localized] .msn .pager span {flex:none}
+[data-localized] .msn .msn-close {width:var(--close-width)}
+[data-localized] .msn button {font-size:15px;letter-spacing:0;line-height:1.2}
+[data-localized] .msn .files {grid-template-columns:repeat(3,minmax(0,1fr)) minmax(max-content,1fr)}
+[data-localized] .mrp-diary .mrp-page {min-width:0}
+[data-localized] .mrp-actions {gap:6px}
+[data-localized] .mrp-actions button {min-width:0;padding-inline:.65em;text-wrap:balance}
+[data-localized] .mrp .mrp-scrap {letter-spacing:0;padding-inline:10% max(11%,32px)}
+[data-localized] .mrp-controls {width:min(95%,max(286px,42cqw))}
+[data-localized] .mrp-cctv button {height:auto;min-height:max(44px,3.75cqw);padding-inline:9px}
+[data-localized] .story-call .story-words {line-height:1.5}
+[data-localized] .story-call .story-actions {margin-top:clamp(15px,5dvh,52px)}
+[data-localized] .story-call .story-actions button {min-width:58px;padding:.4em .65em}
+@media(max-width:620px), (max-height:540px) {
+  [data-localized] .msn {--close-width:59px}
+  [data-localized] .msn .pager button {padding-inline:4px}
+  [data-localized] .msn button {padding-inline:3px;font-size:14px}
+  [data-localized] .story-call .story-words {font-size:clamp(18px,4.7vmin,22px)}
+  [data-localized] .story-call .story-actions {gap:3px}
+  [data-localized] .story-call .story-actions button {font-size:15px;padding-inline:.45em}
+  [data-localized] .native-page .docTools button {font-size:15px;padding-inline:.55em}
+  [data-localized] .mrp .mrp-scrap {font-size:16px;--line:22px;padding-block:12px 15px}
+  [data-localized] .mrp-actions button {font-size:15px}
+  [data-localized] .pantry-title h2 {font-size:clamp(21px,4.8vw,27px)}
+}
+@media(max-width:500px) {
+  [data-localized] .links button:not([hidden])+button:before {display:none}
+  [data-localized] #modal header {flex-wrap:wrap}
+  [data-localized] #modal #topic:not(:empty) {order:3;width:100%;font-size:14px;line-height:1.25;text-wrap:balance}
+  [data-localized] #modal:has(.msgdesk) #topic {display:none}
+  [data-localized] #tools #crouch {font-size:14px}
+  [data-localized] #next-step {top:calc(var(--top) + 64px)}
+  [data-localized] .msn .message {display:block;line-height:1.45;margin-block:.65em}
+  [data-localized] .msn .message b {display:block;font-size:14px}
+  [data-localized] .controls {column-gap:12px}
+  [data-localized] .panel small {line-height:1.6}
+  [data-localized] .update-actions {gap:6px}
+  [data-localized] #update-dialog h2 {font-size:21px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  [data-localized] #modal header {padding-block:max(3px,env(safe-area-inset-top)) 3px}
+  [data-localized] #modal #topic {font-size:14px;line-height:1.25}
+  [data-localized] .story-call .story-actions {margin-top:10px}
+  [data-localized] .story-call .story-words {line-height:1.38}
+  [data-localized] .pantry-title h2 {font-size:20px}
+  [data-localized] .msgdesk {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:4px;min-height:220px}
+  [data-localized] .shortcuts {display:none}
+  [data-localized] .msn .thread {font-size:15px;line-height:1.4}
+  [data-localized] .mrp .mrp-scrap {--line:20px;font-size:15px}
+}
+@media(max-height:420px) and (orientation:landscape) {
+  [data-localized] #home .stamp {max-width:38vw;font-size:11px}
+  [data-localized] #home h2 {font-size:17px;margin-block:1.4vh 2.2vh}
+  [data-localized] #home h1 img {width:29dvh}
+  [data-localized] .links button {padding-inline:7px;font-size:13px}
+  [data-localized] #resume {margin-top:4px}
+  [data-localized] #note {max-width:100%}
+  [data-localized] #toast {font-size:16px;line-height:1.35}
+}
+@media(max-width:420px) and (max-height:660px) {
+  [data-localized] #home .stamp::before {margin-bottom:8px}
+  [data-localized] #home h2 {margin-block:10px 13px}
+  [data-localized] #home .intro {padding-block:7px;margin-bottom:0}
+  [data-localized] #home .cta {min-height:46px;padding-block:8px}
+  [data-localized] #home footer {padding-bottom:0;letter-spacing:0}
+}
+@media(max-height:560px) and (orientation:portrait) {
+  [data-localized] #home .branding {position:static}
+  [data-localized] #home .links {font-size:13px}
+  [data-localized] #home .stamp {max-width:100%}
+}
+/* The caption and buttons sit below the CRT in portrait. On a small
+   landscape screen leave a clear gap above the 44px touch targets. */
+@container monitor (max-width:550px) and (min-aspect-ratio:6/5) {
+  [data-localized] .mrp-note {top:74%;font-size:15px}
+}

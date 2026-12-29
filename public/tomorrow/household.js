@@ -10,7 +10,7 @@ const food=['cold_pork','cold_duck','cold_goose']
 const settings=['upright_near','upright_far']
 const pulls={open_fridge:.6,ice_tub:.33,kitchen_drawer:.48,rice:.34,pickle_aside:.44}
 
-export function household({world,state,mark,say,play,read,popup,button,add,back,save,update,url}){
+export function household({translate=s=>s,localized=()=>false,world,state,mark,say,play,read,popup,button,add,back,save,update,url}){
   const F=state.flags,art=world.household,points=world.points
   const ids=Object.keys(art.labels)
   const [rail,start,open,closed,count]=art.rail
@@ -69,7 +69,7 @@ export function household({world,state,mark,say,play,read,popup,button,add,back,
       add(title,'h2',name)
       const image=add(stage,'img',null,'pantry-dish')
       image.src=url('props/pantry-'+file+'.jpg')
-      image.alt=order?art.people.map((n,i)=>n+'　'+art.plates[food[i]][1]).join('，')+'，魚的圖案　兩頭都要':name
+      image.alt=order?art.people.map((n,i)=>translate(n)+'　'+translate(art.plates[food[i]][1])).join(' · ')+translate('，魚的圖案　兩頭都要'):translate(name)
       const text=add(stage,'div',null,'pantry-copy')
       const options=add(stage,'div',null,'pantry-choices')
       actions=[]
@@ -83,6 +83,7 @@ export function household({world,state,mark,say,play,read,popup,button,add,back,
       if(order){
         sounds('paper',-14,.86)
         if(!F.cold_roll)mark('cold_roll')
+        if(localized())add(text,'p',image.alt)
         add(text,'p','背面　／　鉛筆字\n\n「爸爸，等一下。讓我說完。」','pantry-pencil')
         option('把單子墊回去',back)
       }else if(jar){

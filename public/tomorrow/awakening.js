@@ -1,3 +1,4 @@
+import {t} from './language.js?v=dbed67ff98ef01b9'
 // Chapter I — hud.intro, game.wake and game.mood. The white screen runs
 // before the awakening clock. A skip shortens only the white screen.
 const thoughts=['這是哪裡？','我叫什麼名字？','……什麼都想不起來。']
@@ -64,7 +65,7 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
   function paint(){
     if(!awake){
       const index=Math.floor(elapsed/beat),age=elapsed-index*beat
-      if(question.textContent!==thoughts[index])question.textContent=thoughts[index]
+      if(question.textContent!==t(thoughts[index]))question.textContent=t(thoughts[index])
       const start=index===0 ? .43 : 0
       question.style.opacity=smooth(start,start+.43,age)*(1-smooth(beat-.36,beat,age))
       return
@@ -72,7 +73,7 @@ export function awakening({state,play,save,cancel,ready,isWalking}){
     const age=elapsed-white
     if(age<.88)veil.style.opacity=1-age/.88
     else if(veil.isConnected)veil.remove()
-    const line=age>=.76&&age<2.6?'我……是誰？':''
+    const line=age>=.76&&age<2.6?t('我……是誰？'):''
     if(caption.textContent!==line)caption.textContent=line
     scene.classList.toggle('waking',age<.92)
     scene.classList.toggle('before-aim',age<2.6)

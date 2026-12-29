@@ -1,15 +1,16 @@
+import {t,language} from './language.js?v=dbed67ff98ef01b9'
 // All memories, live conversations and journal replays use the same subtitles.
 // Only the explicit final action commits a choice.
 export function story(book,root,{play,back,done,call}){
   const add=(parent,tag,cls,text)=>{
     const e=document.createElement(tag)
     if(cls)e.className=cls
-    if(text)e.textContent=text
+    if(text)e.textContent=t(text)
     parent.append(e)
     return e
   }
   const reader=add(root,'article','story-reader story-call')
-  reader.setAttribute('aria-label',book.title)
+  reader.setAttribute('aria-label',t(book.title))
   const line=add(reader,'p','story-words')
   const actions=add(reader,'div','story-actions')
   const total=book.pages.length
@@ -27,13 +28,13 @@ export function story(book,root,{play,back,done,call}){
     if(closed)return
     voice?.stop()
     const page=book.pages[at]
-    line.textContent=page.text
+    line.textContent=t(page.text)
     knocking=false
     voice=page.sound?play(page.sound,.631,false,{delay}):null
     if(!call)return
     if(paused)call.hold(false)
     paused=false
-    call.pause.textContent='暫停'
+    call.pause.textContent=t('暫停')
     elapsed=0;endedAt=null;last=performance.now()
     cancelAnimationFrame(frame)
     if(canAdvance())frame=requestAnimationFrame(advance)
@@ -50,11 +51,12 @@ export function story(book,root,{play,back,done,call}){
       }else{
         if(voice?.waiting&&elapsed>=15)voice.stop()
         if(!voice||voice.ended)endedAt??=elapsed
-        const minimum=Math.max(2.2,Math.min(4.6,.9+.14*book.pages[at].text.length))
+        const minimum=language==='zh'?Math.max(2.2,Math.min(4.6,.9+.14*book.pages[at].text.length)):
+          Math.max(2.2,Math.min(7,.9+line.textContent.length*(['en','vi'].includes(language)?.06:.125)))
         if(endedAt!==null&&elapsed>=Math.max(minimum,endedAt+.5)){
           const thought=call.bridge(at)
           if(!thought){turn(at+1);return}
-          line.textContent=thought
+          line.textContent=t(thought)
           knocking=true;elapsed=0
         }
       }
@@ -64,7 +66,7 @@ export function story(book,root,{play,back,done,call}){
   function toggle(){
     paused=!paused
     call.hold(paused)
-    call.pause.textContent=paused?'繼續':'暫停'
+    call.pause.textContent=t(paused?'繼續':'暫停')
     if(paused)cancelAnimationFrame(frame)
     else if(canAdvance()){
       last=performance.now()

@@ -939,7 +939,7 @@ export function drawShortcut(ctx,i){
 
 // One small atlas for the study CRT and both laptops. The messages and
 // headlines come from the same source as the readable investigation panel.
-function terminals(canvas,world){
+function terminals(canvas,world,tr){
   canvas.width=600;canvas.height=410*3
   const ctx=canvas.getContext('2d')
   ctx.scale(.5,.5)
@@ -950,7 +950,7 @@ function terminals(canvas,world){
   function text(s,x,y,size=32,bold=false,color='#152937',max=1060){
     ctx.fillStyle=color
     ctx.font=(bold?'bold ':'')+size+'px "PingFang TC","Microsoft JhengHei",sans-serif'
-    ctx.fillText(s,x,y,max)
+    ctx.fillText(tr(s),x,y,max)
   }
   function frame(name,bar){
     box(0,0,1200,820,'#184353')
@@ -974,7 +974,7 @@ function terminals(canvas,world){
   text(world.docs.fire_report[1].split('｜')[0],271,204,27)
   text(world.docs.news[0],54,282,57,true)
   box(57,330,1077,3,'#617686')
-  world.docs.news[1].split('\n').forEach((row,i)=>text(row,54,385+i*60,35))
+  tr(world.docs.news[1]).split('\n').forEach((row,i)=>text(row,54,385+i*60,35))
   ctx.translate(0,820)
   frame('公用資料夾','訪客　 ／　 共用文件　　　　　春日的個人資料夾已上鎖')
   text('名稱',76,193,29,true)
@@ -1001,14 +1001,14 @@ function terminals(canvas,world){
   ctx.translate(160,0);ctx.scale(1040/1200,1)
   frame('MSN Messenger　-　明日的訊息記錄（本機節錄）','聯絡人　　 動作　　 工具　　 說明　　　　　　　目前狀態　　離線')
   box(20,148,252,596,'#e2e7e2')
-  text('聯絡人  ('+world.order.length+')',53,193,29,true)
+  text(tr('聯絡人  (')+world.order.length+')',53,193,29,true)
   world.order.forEach((id,i)=>{
     const y=235+i*90
     if(i===0)box(35,y,225,79,'#235870')
     box(54,y+33,14,14,'#94ada2')
     text(world.people[id],88,y+39,34,i===0,i?'#152937':'#f0f1e9')
   })
-  text('與 '+world.people[world.order[0]]+' 的對話',308,190,33,true)
+  text(tr('與 ')+tr(world.people[world.order[0]])+tr(' 的對話'),308,190,33,true)
   text('1 / '+Math.ceil(world.threads[world.order[0]].length/8),1042,190,26)
   box(300,224,848,2,'#57737a')
   world.threads[world.order[0]].slice(0,8).forEach((row,i)=>{
@@ -1077,7 +1077,7 @@ async function uploadGeometry(g,url,world){
   return {batches,labels}
 }
 
-async function loadScene(g,url,world,compact,safe,stage){
+async function loadScene(g,url,world,compact,safe,stage,tr=x=>x){
   const {blocks,prints}=world
   stage('mesh')
   const {batches,labels}=await uploadGeometry(g,url,world)
@@ -1288,7 +1288,7 @@ void main(){
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
     let picture=canvas
     if(unit===13){
-      terminals(canvas,world)
+      terminals(canvas,world,tr)
     }else if(unit===4&&world.lettering){
       picture=new Image()
       picture.src='data:image/png;base64,'+world.lettering
@@ -1464,7 +1464,7 @@ void main(){
     }
   }
   g.clearColor(.015,.02,.028,1)
-  return (eye,front,right,up,A,B,lamp,flags,breath,smoke)=>{
+  const render=(eye,front,right,up,A,B,lamp,flags,breath,smoke)=>{
     g.activeTexture(g.TEXTURE0+16)
     g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,rows,g.RGBA,g.FLOAT,world.rig.pixels)
     // Match the torch's hand offset. Its depth pass uses the same animated
@@ -1508,6 +1508,19 @@ void main(){
     g.uniform1i(mirrorID,activeMirror)
     draw(eye,front,right,up,A,B,lamp,flags,breath,smoke)
   }
+  // Reuse the desk atlas when changing language from the pause menu.
+  render.translateDesks=()=>{
+    if(g.isContextLost())return
+    const canvas=document.createElement('canvas')
+    terminals(canvas,world,tr)
+    const active=g.getParameter(g.ACTIVE_TEXTURE)
+    g.activeTexture(g.TEXTURE0+13)
+    g.texSubImage2D(g.TEXTURE_2D,0,0,0,g.RGBA,g.UNSIGNED_BYTE,canvas)
+    g.generateMipmap(g.TEXTURE_2D)
+    g.activeTexture(active)
+    canvas.width=canvas.height=0
+  }
+  return render
 }
 
 export async function roam(canvas,url,world,api){
@@ -1524,7 +1537,7 @@ export async function roam(canvas,url,world,api){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost()},{once:true})
   let draw
   try{
-    draw=await loadScene(g,url,world,compact,safe,api.stage)
+    draw=await loadScene(g,url,world,compact,safe,api.stage,api.t)
     api.stage('first-frame')
     const code=g.getError()
     if(interrupted||g.isContextLost()||code===g.OUT_OF_MEMORY){lost();return null}
@@ -1742,6 +1755,7 @@ export async function roam(canvas,url,world,api){
   }
   return {
     compact,
+    translateDesks:draw.translateDesks,
     pose(){return {foot:foot.slice(),yaw,pitch}},
     // A single frame on the existing canvas. Never move the saved player
     // or restart input, walking physics or encounter timers during a call.

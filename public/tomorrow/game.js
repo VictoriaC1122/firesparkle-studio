@@ -1,15 +1,16 @@
-import {puzzle} from './puzzles.js?v=3307055d1cd86174'
-import {watchUpdates} from './updates.js?v=3307055d1cd86174'
-import {story} from './story.js?v=3307055d1cd86174'
-import {awakening,stopAwakening} from './awakening.js?v=3307055d1cd86174'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=3307055d1cd86174'
+import {t,language,setupLanguage,selectLanguage,putDown as putDownLabel,shareLink} from './language.js?v=dbed67ff98ef01b9'
+import {puzzle} from './puzzles.js?v=dbed67ff98ef01b9'
+import {watchUpdates} from './updates.js?v=dbed67ff98ef01b9'
+import {story} from './story.js?v=dbed67ff98ef01b9'
+import {awakening,stopAwakening} from './awakening.js?v=dbed67ff98ef01b9'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=dbed67ff98ef01b9'
 
-import {haunt} from './haunt.js?v=3307055d1cd86174'
-import {household} from './household.js?v=3307055d1cd86174'
-import {scene} from './scene.js?v=3307055d1cd86174'
+import {haunt} from './haunt.js?v=dbed67ff98ef01b9'
+import {household} from './household.js?v=dbed67ff98ef01b9'
+import {scene} from './scene.js?v=dbed67ff98ef01b9'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=3307055d1cd86174'
+const url=path=>path+'?v=dbed67ff98ef01b9'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -126,7 +127,7 @@ function motion(){
 motion();lessMotion.addEventListener('change',motion)
 const gainValue=()=>quiet?0:prefs.volume/100
 function say(text,ms=3000){
-  clearTimeout(toastID);$('toast').textContent=text;$('toast').hidden=!text
+  clearTimeout(toastID);$('toast').dataset.source=text;$('toast').textContent=t(text);$('toast').hidden=!text
   if(text)toastID=setTimeout(()=>{$('toast').hidden=true},ms)
 }
 function save(){
@@ -163,17 +164,17 @@ function checkpoint(){
 function mark(id){F[id]=true;save()}
 function button(parent,text,fn,cls=''){
   const b=document.createElement('button')
-  b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;parent.append(b)
+  b.type='button';b.textContent=t(text);b.className=cls;b.onclick=fn;parent.append(b)
   return b
 }
 function add(parent,tag,txt,cls=''){
   const el=document.createElement(tag);el.className=cls
-  if(txt!=null)el.textContent=txt
+  if(txt!=null)el.textContent=t(txt)
   parent.append(el);return el
 }
 function image(parent,path,cls,alt){
   const img=add(parent,'img',null,cls)
-  img.src=url(path);img.alt=alt
+  img.src=url(path);img.alt=t(alt)
   return img
 }
 // Decide before fetching JSON. iPad can use a desktop user agent.
@@ -181,7 +182,7 @@ const mobile=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAg
   (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
 // A process termination bypasses JS errors and WebGL context-lost events.
 // Keep just the interrupted step locally and outside the actual save slot.
-const launchKey=storage+'.launch.3307055d1cd86174'
+const launchKey=storage+'.launch.dbed67ff98ef01b9'
 const interrupted=mobile&&load(launchKey,null)
 const steps={start:'準備資料',mesh:'載入房間',shaders:'準備畫面',textures:'載入材質',lighting:'準備光影','first-frame':'顯示場景'}
 const safe=!!(interrupted&&Object.hasOwn(steps,interrupted))
@@ -323,7 +324,7 @@ function ambience(){
   if(calling&&!ring)ring=play('phone_ring',ringVolume,true)
 }
 function volume(){
-  document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=quiet?'聲音　關':'聲音　開';b.setAttribute('aria-pressed',String(!quiet))})
+  document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=t(quiet?'聲音　關':'聲音　開');b.setAttribute('aria-pressed',String(!quiet))})
   if(master)master.gain.value=gainValue()
   if($('volume')){
     $('volume').value=quiet?0:prefs.volume
@@ -336,11 +337,11 @@ document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{
 })
 volume()
 document.querySelectorAll('[data-share]').forEach(b=>b.onclick=async()=>{
-  const link='https://firesparkle.com/tomorrow/'
+  const link=shareLink()
   try{
-    if(navigator.share)await navigator.share({title:'明日｜第一章・為妳',url:link})
+    if(navigator.share)await navigator.share({title:t('明日｜第一章・為妳'),url:link})
     else{await navigator.clipboard.writeText(link);say('試玩連結已複製')}
-  }catch(e){if(e.name!=='AbortError')window.prompt('複製試玩連結',link)}
+  }catch(e){if(e.name!=='AbortError')window.prompt(t('複製試玩連結'),link)}
 })
 
 const parents=[]
@@ -393,7 +394,7 @@ function showKey(id='',time=-1){
   picture.hidden=!id
   if(!id)return
   picture.src=url('props/key-'+(id==='laundry_key'?'laundry':'spring')+'.png')
-  picture.alt=id==='laundry_key'?'衣箱':'春日'
+  picture.alt=t(id==='laundry_key'?'衣箱':'春日')
   play('click',.158,false,.86)
 }
 function show(next){
@@ -460,7 +461,7 @@ function popup(title,after){
   dispose?.();dispose=null
   dismiss=after
   show('modal')
-  $('topic').textContent=title;$('content').replaceChildren();$('content').scrollTop=0
+  $('topic').textContent=t(title);$('content').replaceChildren();$('content').scrollTop=0
   return $('content')
 }
 function panel(title,after){return add(popup(title,after),'div',null,'panel')}
@@ -473,17 +474,32 @@ function back(){
   fn?.()
 }
 $('back').onclick=back
-function title(){
-  stopAwakening();transition=null
+function drawResume(){
   const resume=state.begun&&!F.done
   $('resume').hidden=!resume
-  $('resume').textContent=resume?'上次停在　'+locationName():''
-  if(resume){$('start').textContent='繼續遊戲';$('new').hidden=false}
-  else{$('start').textContent=F.done?'再玩一次':'開始遊戲';$('new').hidden=true}
+  $('resume').textContent=resume?t('上次停在　')+locationName():''
+  if(resume){$('start').textContent=t('繼續遊戲');$('new').hidden=false}
+  else{$('start').textContent=t(F.done?'再玩一次':'開始遊戲');$('new').hidden=true}
+  if(safe)$('note').textContent=t('上次在「')+t(steps[interrupted])+t('」時中斷，這次將使用輕量模式。')
+}
+function title(){
+  stopAwakening();transition=null
+  drawResume()
   show('home')
 }
+setupLanguage(()=>{
+  drawResume()
+  volume()
+  $('back').textContent=t('‹　返回')
+  updateCrouch()
+  walker?.translateDesks()
+  if(!$('toast').hidden)$('toast').textContent=t($('toast').dataset.source)
+  if(mode==='modal'){
+    if($('content').querySelector('.journal'))pauseMenu()
+    else $('settings').onclick()
+  }
+})
 title()
-if(safe)$('note').textContent='上次在「'+steps[interrupted]+'」時中斷，這次將使用輕量模式。'
 function help(){
   const p=panel('玩法')
   p.classList.add('help')
@@ -496,6 +512,9 @@ function help(){
 }
 $('help').onclick=help
 function settingsPanel(p){
+  const languageRow=add(p,'label',null,'language')
+  add(languageRow,'span',t('語言')+' · '+t('語音為中文'))
+  selectLanguage(add(languageRow,'select'))
   const tools=add(p,'div',null,'preferences')
   function slider(key,label,min,max,step){
     const line=add(tools,'label')
@@ -535,7 +554,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.13　#188')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.14　#189')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -553,7 +572,7 @@ function pauseMenu(){
   }
   const notes=Object.keys(F).filter(k=>F[k]&&(k==='mingri_laptop'||data.docs[docID(k)]))
   if(notes.length){
-    add(p,'h4','調查紀錄　'+notes.length)
+    add(p,'h4',t('調查紀錄　')+notes.length)
     const files=add(p,'div',null,'files')
     for(const id of notes){
       const label=({news:'火警報導',cache:'監視器快取',mingri_laptop:'MSN 訊息'})[id]||names[id]||data.docs[docID(id)][0]
@@ -591,7 +610,7 @@ function advanceHint(dt){
   if(mask!==state.hintMask){state.hintMask=mask;state.stuckTime=0}
   state.stuckTime=Math.min(300,state.stuckTime+dt)
   if((manualHint||state.stuckTime>=300)&&$('toast').hidden&&!transition){
-    const text=nextStep()
+    const text=t(nextStep())
     if(hint.textContent!==text)hint.textContent=text
     hint.hidden=!text
   }else if(!hint.hidden)hint.hidden=true
@@ -599,11 +618,11 @@ function advanceHint(dt){
 function ready(){
   return F.last_memory||F.tap&&F.cloth&&F.diary&&F.letter&&F.cache&&F.registered_log&&(F.family_photo||F.photo)
 }
-function floorName(id){return (upper.includes(id)?'三樓':'二樓')+'　'+rooms[id]}
+function floorName(id){return t(upper.includes(id)?'三樓':'二樓')+'　'+t(rooms[id])}
 function locationName(){
-  if(state.view==='outside'||state.transit==='outside')return '二樓　樓梯間'
-  if(state.view==='down'||state.transit==='exit')return '一樓　出口'
-  return state.transit==='stairs'?'樓梯間':state.transit==='passage'?'二樓　走道':floorName(state.room)
+  if(state.view==='outside'||state.transit==='outside')return t('二樓　樓梯間')
+  if(state.view==='down'||state.transit==='exit')return t('一樓　出口')
+  return state.transit==='stairs'?t('樓梯間'):state.transit==='passage'?t('二樓　走道'):floorName(state.room)
 }
 function enterRoom(id){
   if(id===state.room)return
@@ -662,7 +681,7 @@ function look(pos,front,seen){
   use.disabled=false
   if(target){if(use.dataset.use!==target)use.dataset.use=target}
   else delete use.dataset.use
-  if(!use.textContent)use.textContent='調查'
+  if(use.textContent!==t('調查'))use.textContent=t('調查')
   const now=performance.now()
   if(now-lastSaved>1800){lastSaved=now;save()}
 }
@@ -677,7 +696,7 @@ function inspect(){
 }
 function updateCrouch(){
   $('crouch').setAttribute('aria-pressed',String(!!F.crouch))
-  $('crouch').textContent=F.crouch?'站起':'蹲下'
+  $('crouch').textContent=t(F.crouch?'站起':'蹲下')
 }
 function posture(){
   if(mode!=='walk'||transition||$('walk').classList.contains('waking'))return
@@ -722,7 +741,7 @@ function advanceSmoke(dt){
 async function startWalk(){
   if(!walker){
     try{
-      walker=await roam($('world'),url,data,{stage,safe,flags:()=>F,lamp:()=>state.lamp,look,use:inspect,target:()=>target,effects:effectsFrame,blocked:()=>!!transition||state.waterDelay>0||H.blocked(),freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
+      walker=await roam($('world'),url,data,{t,stage,safe,flags:()=>F,lamp:()=>state.lamp,look,use:inspect,target:()=>target,effects:effectsFrame,blocked:()=>!!transition||state.waterDelay>0||H.blocked(),freeLook,sensitivity:()=>prefs.speed/100,advanceSmoke,
         lost:()=>{lost=true;fallback()},
         step:pose=>H.step(pose)})
     }catch(e){
@@ -751,18 +770,22 @@ function docID(key){return key==='letter'?'notice':key}
 // The transcription follows what was drawn on each sheet in the game.
 // Inventory summaries can disclose things not visible on the current side.
 function printedText(id,turned){
-  const sheets=data.printed,rows=sheets[id]
+  const raw=data.printed
+  const sheets=language==='zh'?raw:Object.fromEntries(Object.entries(raw).map(([key,lines])=>
+    [key,Array.isArray(lines)?lines.map(s=>typeof s==='string'?t(s):s):lines]))
+  const rows=sheets[id]
   switch(id){
+    case 'penguin':return (language==='zh'?rows:sheets.rabbit.slice(2)).join('\n')
     case 'family_photo':return ''
     case 'photo':{
       const [group,owner,...words]=sheets.rabbit
-      return turned?[data.photoBack,'',group+'　'+owner,...words].join('\n'):''
+      return turned?[t(data.photoBack),'',group+'　'+owner,...words].join('\n'):''
     }
     case 'letter':return [...rows.slice(0,17),rows.slice(17).join(''),'',...(turned?sheets.reverse:sheets.envelope)].join('\n')
     case 'warning':return [...rows,'',...sheets.warning2].join('\n')
     case 'mothers_letter':{
       // Read across each row of the form, then the seal and the two handwritten notes.
-      const lines=[...rows.slice(0,4),rows[4]+rows[5],'']
+      const lines=[...rows.slice(0,4),rows[4]+(language==='zh'?'':' ')+rows[5],'']
       for(let i=6;i<12;i+=2)lines.push(rows[i]+'　'+rows[i+1])
       lines.push('',rows[12]+'　'+rows[13],'〔'+rows[14]+rows[15]+'〕','',...rows.slice(16))
       return lines.join('\n')
@@ -795,7 +818,7 @@ function printedText(id,turned){
       return lines.join('\n')
     }
     case 'application':case 'index':return rows.slice(7).join('\n')
-    default:return rows?rows.join('\n'):data.docs[docID(id)].join('\n\n')
+    default:return rows?rows.join('\n'):data.docs[docID(id)].map(t).join('\n\n')
   }
 }
 
@@ -925,7 +948,7 @@ function read(key,revisit=false){
     const flip=button(tools,'翻到背面',()=>{
       turned=!turned
       pic.src=url(turned?'props/reverse.jpg':'props/letter.jpg')
-      flip.textContent=turned?'翻回正面':'翻到背面'
+      flip.textContent=t(turned?'翻回正面':'翻到背面')
       play('paper',.224)
       transcript()
     })
@@ -946,17 +969,17 @@ function read(key,revisit=false){
         .5+(e.clientY-box.top-box.height/2)/(pic.naturalHeight*scale))
     }
   }
-  const putDown=button(tools,news?'離開':screen?'關閉':'放下',back)
+  const putDown=button(tools,news?'離開':screen?'關閉':putDownLabel(),back)
   if(news)tools.prepend(putDown)
   const page=add(el,pic?'details':'div',null,'paper')
   if(['diary','fridge','warning','photo','love_letter','cloth'].includes(key))page.classList.add('hand')
-  if(pic)add(page,'summary',news?'火警報導　文字版':'查看文字')
+  if(pic)add(page,'summary',language!=='zh'?'譯文':news?'火警報導　文字版':'查看文字')
   const body=add(page,'p')
   function transcript(){
     const text=printedText(key,turned)
     page.hidden=!text
     body.textContent=text
-    if(key==='cloth')page.open=true
+    if(key==='cloth'||language!=='zh')page.open=true
   }
   transcript()
   const release=investigateKeys(el,active||putDown,!screen||news)
@@ -966,7 +989,7 @@ function read(key,revisit=false){
     const zoom=pic.classList.toggle('zoom')
     el.classList.toggle('zoomed',zoom)
     if(closeup){cancelAnimationFrame(ticket);closeup.remove();closeup=null}
-    zoomButton.textContent=zoom?'縮小':'放大'
+    zoomButton.textContent=t(zoom?'縮小':'放大')
     zoomButton.setAttribute('aria-pressed',String(zoom))
     holder.scrollLeft=zoom?x*pic.offsetWidth-holder.clientWidth/2:0
     holder.scrollTop=zoom?y*pic.offsetHeight-holder.clientHeight/2:0
@@ -983,7 +1006,7 @@ function read(key,revisit=false){
 function detail(path,name,after){
   const el=add(popup(name,after),'div',null,'reading full')
   const pic=add(el,'img',null,'evidence')
-  pic.src=path;pic.alt=name
+  pic.src=path;pic.alt=t(name)
   pic.onclick=back
 }
 function messages(){
@@ -995,13 +1018,13 @@ function messages(){
     icon.width=icon.height=112
     const ctx=icon.getContext('2d')
     ctx.scale(2,2);drawShortcut(ctx,i)
-    add(tile,'span',labels.join('\n'))
+    add(tile,'span',labels.map(t).join('\n'))
   })
   const p=add(desk,'div',null,'msn')
   add(p,'div','MSN Messenger　-　明日的訊息記錄（本機節錄）','titlebar')
   add(p,'div','聯絡人　　 動作　　 工具　　 說明　　　　　目前狀態　　離線','menuLine')
   const nav=add(p,'div',null,'files')
-  nav.setAttribute('aria-label','聯絡人 ('+data.order.length+')')
+  nav.setAttribute('aria-label',t('聯絡人 (')+data.order.length+')')
   const label=add(p,'div',null,'conversation')
   const list=add(p,'div',null,'thread')
   list.tabIndex=0
@@ -1016,7 +1039,7 @@ function messages(){
     contact=id;page=index
     play('click',.141,false,1.17,data.points.mingri_laptop)
     if(!F[id])mark(id)
-    label.textContent='與 '+data.people[id]+' 的對話'
+    label.textContent=t('與 ')+t(data.people[id])+t(' 的對話')
     const rows=data.threads[id],start=page*lines,total=Math.ceil(rows.length/lines)
     list.replaceChildren()
     for(const row of rows.slice(start,start+lines)){
@@ -1057,23 +1080,23 @@ function atDoor(){
   const line=add(el,'div','','watch-question')
   line.setAttribute('aria-live','polite')
   line.hidden=true
-  let t=0,hidden=false,caught=false,away=false,ready=false,handle=false,frame,now=performance.now()
+  let elapsed=0,hidden=false,caught=false,away=false,ready=false,handle=false,frame,now=performance.now()
   const sounds=[]
   const cue=(id,gain)=>sounds.push(play('listen_'+id,gain))
   function hide(){
     if(caught||away)return
     hidden=!hidden
     sheet.hidden=hidden
-    cover.textContent=hidden?'重新翻開':'收起日記'
+    cover.textContent=t(hidden?'重新翻開':'收起日記')
     play('paper',hidden?.28:.44)
-    if(!hidden&&t>=1.97)notice()
+    if(!hidden&&elapsed>=1.97)notice()
   }
   function notice(){
     caught=true
-    t=4.05
+    elapsed=4.05
     cover.hidden=true
     if(!handle)cue('handle',.55)
-    line.textContent='妳在裡面做什麼？'
+    line.textContent=t('妳在裡面做什麼？')
     line.hidden=false
     cue('mom',.66)
   }
@@ -1088,20 +1111,20 @@ function atDoor(){
   play('paper',.25)
   cue('near',.55)
   function tick(next){
-    if(!document.hidden)t+=Math.min(.1,(next-now)/1000)
+    if(!document.hidden)elapsed+=Math.min(.1,(next-now)/1000)
     now=next
-    if(t>=1.97&&!away)feet.hidden=false
-    if(t>=2.88&&!hidden&&!handle&&!caught){handle=true;cue('handle',.6)}
-    if(t>=4.05&&!hidden&&!caught)notice()
+    if(elapsed>=1.97&&!away)feet.hidden=false
+    if(elapsed>=2.88&&!hidden&&!handle&&!caught){handle=true;cue('handle',.6)}
+    if(elapsed>=4.05&&!hidden&&!caught)notice()
     const leaveAt=caught?6.25:3.37, readyAt=caught?7.48:4.56
-    if(!away&&t>=leaveAt&&(hidden||caught)){
+    if(!away&&elapsed>=leaveAt&&(hidden||caught)){
       away=true;cover.hidden=true;line.hidden=true;cue('away',.39)
     }
     if(away){
-      const fade=Math.min(1,(t-leaveAt)/(readyAt-leaveAt))
+      const fade=Math.min(1,(elapsed-leaveAt)/(readyAt-leaveAt))
       feet.style.opacity=1-fade*fade*(3-2*fade)
     }
-    if(away&&t>=readyAt){
+    if(away&&elapsed>=readyAt){
       feet.hidden=true
       ready=true
       F.door_caught=caught;mark('door_passed')
@@ -1359,7 +1382,7 @@ async function begin(fresh){
   if(!walker){
     stage('start')
     $('home').hidden=true
-    busy.querySelector('span').textContent=safe?'輕量模式載入中':'載入中'
+    busy.querySelector('span').textContent=t(safe?'輕量模式載入中':'載入中')
   }
   followMouse()
   $('stage').querySelectorAll('section').forEach(s=>{s.inert=true})
@@ -1379,8 +1402,8 @@ async function begin(fresh){
     resetPosition=true;actionWait=0
     H?.stop();D?.stop()
     const update=()=>walker?.update()
-    H=haunt({world:data,state,mark,play,say,update,ambience,captionBusy:()=>!$('toast').hidden,captionText:()=>$('toast').textContent})
-    D=household({world:data,state,mark,say,play,read,popup,panel,button,add,back,save,update,url})
+    H=haunt({world:data,state,mark,play,say,update,ambience,captionBusy:()=>!$('toast').hidden,captionText:()=>$('toast').dataset.source})
+    D=household({translate:t,localized:()=>language!=='zh',world:data,state,mark,say,play,read,popup,panel,button,add,back,save,update,url})
     data.rig=scene(data,state,H,D)
     if(!await startWalk()){state=saved;F=state.flags;return}
     state.begun=true
@@ -1427,7 +1450,7 @@ document.addEventListener('visibilitychange',()=>{
   }else if(context)unlock()
 })
 window.addEventListener('keydown',e=>{
-  if($('update-dialog').open||e.repeat||e.metaKey||e.ctrlKey||e.altKey||!$('loading').hidden)return
+  if(e.target?.tagName==='SELECT'||$('update-dialog').open||e.repeat||e.metaKey||e.ctrlKey||e.altKey||!$('loading').hidden)return
   if(e.code==='Escape'){
     if(mode==='walk'&&heldKey){showKey();return}
     if(mode==='modal'&&performance.now()-unlockedAt<220)return

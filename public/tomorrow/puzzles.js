@@ -1,3 +1,4 @@
+import {t} from './language.js?v=dbed67ff98ef01b9'
 // Chapter I's CRT plays three stills. The lens event belongs to opening the
 // recording, so turning a page never starts, cancels or rewinds its clock.
 export function puzzle(id, root, api) {
@@ -5,7 +6,7 @@ export function puzzle(id, root, api) {
   if (id !== 'cctv') throw new Error('Unknown puzzle: ' + id)
   const panel = document.createElement('section')
   panel.className = 'mrp mrp-cctv'
-  panel.setAttribute('aria-label', '玄關監視器')
+  panel.setAttribute('aria-label', t('玄關監視器'))
   panel.innerHTML = `
     <div class="mrp-stage">
       <div class="mrp-frame"></div>
@@ -23,6 +24,7 @@ export function puzzle(id, root, api) {
   const note = panel.querySelector('.mrp-note')
   const next = panel.querySelector('.mrp-next')
   const close = panel.querySelector('.mrp-close')
+  close.textContent = t('關閉')
   const notes = ['信封放在鞋櫃上。', '她把信拿起來了。', '六分鐘後……誰開的門？']
   const times = ['19:12:02', '19:12:05', '19:18']
   function image(name, alt) {
@@ -32,12 +34,12 @@ export function puzzle(id, root, api) {
     picture.src = api.url('props/' + name + '.jpg')
     return picture
   }
-  const stills = notes.map((text, i) => image('cam' + i, times[i] + '　' + text))
+  const stills = notes.map((text, i) => image('cam' + i, times[i] + '　' + t(text)))
   let current = 0
   function show() {
     frame.replaceChildren(stills[current])
-    note.textContent = notes[current]
-    next.textContent = current === 2 ? '倒回開頭' : '下一格'
+    note.textContent = t(notes[current])
+    next.textContent = t(current === 2 ? '倒回開頭' : '下一格')
   }
   function advance() {
     current = (current + 1) % stills.length
@@ -114,7 +116,7 @@ export function puzzle(id, root, api) {
 function add(parent, tag, cls, text) {
   const node = document.createElement(tag)
   if (cls) node.className = 'mrp-' + cls
-  if (text != null) node.textContent = text
+  if (text != null) node.textContent = t(text)
   parent.append(node)
   return node
 }
@@ -134,7 +136,7 @@ function pressed(node, active) {
 function diary(root, api) {
   const panel = document.createElement('section')
   panel.className = 'mrp mrp-diary'
-  panel.setAttribute('aria-label', '日記碎片')
+  panel.setAttribute('aria-label', t('日記碎片'))
   root.replaceChildren(panel)
   const page = add(panel, 'div', 'page')
   const guidance = '拖曳紙片，或依序選兩片交換位置。'
@@ -163,7 +165,7 @@ function diary(root, api) {
     for (const [position, id] of order.entries()) {
       const scrap = scraps[id]
       pressed(scrap, selected === id)
-      scrap.setAttribute('aria-label', '第' + (position + 1) + '張　' + (id === 0 ? '11 月 19 日　' : '') + text[id])
+      scrap.setAttribute('aria-label', t('第') + (position + 1) + t('張　') + (id === 0 ? t('11 月 19 日　') : '') + t(text[id]))
       rack.append(scrap)
     }
   }
@@ -181,7 +183,7 @@ function diary(root, api) {
     else {
       selected = selected === id ? -1 : id
       scraps.forEach((node, i) => pressed(node, selected === i))
-      status.textContent = selected >= 0 ? '再選一片交換位置。' : ''
+      status.textContent = selected >= 0 ? t('再選一片交換位置。') : ''
       api.sound('click')
     }
     scraps[id].focus()
@@ -248,13 +250,13 @@ function diary(root, api) {
       return
     }
     api.sound('click')
-    status.textContent = order[0] === 0 ? '下方兩片的撕痕還沒合上。' : '頁首的日期在哪一片？'
+    status.textContent = t(order[0] === 0 ? '下方兩片的撕痕還沒合上。' : '頁首的日期在哪一片？')
   })
   const help = button(controls, 'help', '提示', () => {
     const show = help.getAttribute('aria-expanded') !== 'true'
     help.setAttribute('aria-expanded', String(show))
-    help.textContent = show ? '收起提示' : '提示'
-    guide.textContent = show ? hint : guidance
+    help.textContent = t(show ? '收起提示' : '提示')
+    guide.textContent = t(show ? hint : guidance)
   })
   help.setAttribute('aria-expanded', 'false')
   let timer, started, remaining = 300000
