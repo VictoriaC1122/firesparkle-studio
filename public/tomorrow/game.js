@@ -1,14 +1,15 @@
-import {puzzle} from './puzzles.js?v=67b3f98028068b01'
-import {story} from './story.js?v=67b3f98028068b01'
-import {awakening,stopAwakening} from './awakening.js?v=67b3f98028068b01'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=67b3f98028068b01'
+import {puzzle} from './puzzles.js?v=3307055d1cd86174'
+import {watchUpdates} from './updates.js?v=3307055d1cd86174'
+import {story} from './story.js?v=3307055d1cd86174'
+import {awakening,stopAwakening} from './awakening.js?v=3307055d1cd86174'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=3307055d1cd86174'
 
-import {haunt} from './haunt.js?v=67b3f98028068b01'
-import {household} from './household.js?v=67b3f98028068b01'
-import {scene} from './scene.js?v=67b3f98028068b01'
+import {haunt} from './haunt.js?v=3307055d1cd86174'
+import {household} from './household.js?v=3307055d1cd86174'
+import {scene} from './scene.js?v=3307055d1cd86174'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=67b3f98028068b01'
+const url=path=>path+'?v=3307055d1cd86174'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -22,7 +23,12 @@ const rooms={foyer:'玄關',living:'客廳',dining:'餐廳',landing:'樓梯口',
 const upper=['hall','parents','mingri','study','laundry']
 const names={entry:'打開大門',torn_book:'撕過的日記',entry_camera:'監視鏡頭',mingri_bag:'舊書包',tile:'磁磚',spring_plate:'門牌',mingri_plate:'門牌',blue_towel:'浴巾',parents_mirror:'鏡子',fold_corner:'翻開衣角',close_lid:'蓋上衣箱',newspaper:'報紙',bell:'對講機',shoe:'拖鞋',flashlight:'手電筒',photo:'相框',push:'推開矮櫃',diary:'日記碎片',letter:'信封',table:'餐桌',phone:'電話',month:'月曆',tap:'關水龍頭',cloth:'布巾',monitor:'監視器',warning:'除濕機便條',mother_coat:'灰色外衣',appliance_plate:'機身貼紙',parents_bed:'棉被',box:'衣箱',family_photo:'合照',registered_log:'代收簿',mothers_letter:'錄取通知書與家書',lining:'翻開內襯',spring_key:'小鑰匙',news:'看電腦',sister_desk:'申請表',sister_computer:'公用資料夾',mingri_laptop:'訊息記錄',love_letter:'信紙',rental:'剪報',commute:'課表',penguin:'吊飾',fridge:'冰箱便條',service_receipt:'收據',figure:'靠近',skirt:'紅裙',feet:'桌底',seated:'椅子',chair_moved:'挪開椅子',history:'維修紀錄',breakfast:'購物明細',drawer:'書桌抽屜',replay:'重看影格',cache:'快取索引'}
 const defaultSave=()=>({room:'foyer',flags:{},view:'foyer',pending:'',lamp:false})
-let state=load(storage,null)
+// A background tab must not replace a newer checkpoint made in another tab.
+function slotText(){
+  try{return localStorage.getItem(storage)}catch{return undefined}
+}
+let lastSlot=slotText(),state
+try{state=JSON.parse(lastSlot)}catch{state=null}
 if(!state?.flags||typeof state.flags!=='object'||Array.isArray(state.flags)||!Object.hasOwn(rooms,state.room))state=defaultSave()
 if(state.pose&&(!Array.isArray(state.pose.foot)||state.pose.foot.length!==3||
   ![...state.pose.foot,state.pose.yaw,state.pose.pitch].every(Number.isFinite)))delete state.pose
@@ -126,7 +132,33 @@ function say(text,ms=3000){
 function save(){
   state.compactPlan=true
   if(walker&&!resetPosition)state.pose=walker.pose()
-  if(!store(storage,state)&&!visits++){say('瀏覽器無法儲存進度，請在這一頁繼續遊玩。')}
+  const before=slotText()
+  if(before!==undefined&&before!==lastSlot){
+    if(!visits++)say('另一個分頁已變更進度，這裡已暫停存檔。')
+    return false
+  }
+  if(before!==undefined){
+    try{
+      const slot=JSON.stringify(state)
+      localStorage.setItem(storage,slot)
+      lastSlot=slot
+      return true
+    }catch{}
+  }
+  if(!visits++)say('瀏覽器無法儲存進度，請在這一頁繼續遊玩。')
+  return false
+}
+
+function checkpoint(){
+  // The title can be displaying a previous save that was never loaded into
+  // the renderer. Don't rewrite it with a new pose or a partial migration.
+  if(!walker&&!state.begun)return ''
+  const existing=slotText()
+  if(existing!==undefined&&existing!==lastSlot)return '另一個分頁已變更進度。為了保留兩邊的現況，這裡不會重新整理。'
+  if(existing===undefined||(!walker&&!existing)||(walker&&!save())||slotText()!==lastSlot){
+    return '無法確認進度已儲存，已取消更新。請留在這個分頁繼續玩。'
+  }
+  return ''
 }
 function mark(id){F[id]=true;save()}
 function button(parent,text,fn,cls=''){
@@ -149,7 +181,7 @@ const mobile=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAg
   (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
 // A process termination bypasses JS errors and WebGL context-lost events.
 // Keep just the interrupted step locally and outside the actual save slot.
-const launchKey=storage+'.launch.67b3f98028068b01'
+const launchKey=storage+'.launch.3307055d1cd86174'
 const interrupted=mobile&&load(launchKey,null)
 const steps={start:'準備資料',mesh:'載入房間',shaders:'準備畫面',textures:'載入材質',lighting:'準備光影','first-frame':'顯示場景'}
 const safe=!!(interrupted&&Object.hasOwn(steps,interrupted))
@@ -503,13 +535,14 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.12　#187')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.13　#188')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
   button(row,'繼續',back,'trip')
   button(row,'玩法',()=>child(help))
   button(row,'回標題',()=>{save();title()})
+  updates.addReview(p)
   settingsPanel(p)
   if(F.laundry_key||F.spring_key){
     add(p,'h4','隨身物品')
@@ -1365,6 +1398,20 @@ async function begin(fresh){
     if(mode!=='walk')releaseMouse()
   }
 }
+const updates=watchUpdates({
+  checkpoint,
+  hasProgress:()=>state.begun&&!F.done,
+  pause:pauseMenu,
+  resume:back,
+  surface(){
+    if(!$('loading').hidden||lost)return ''
+    if(mode==='home'||mode==='end')return mode
+    if(transition||state.waterDelay>0||Number.isFinite(state.opening)||state.pending)return ''
+    if(mode==='modal')return !parents.length&&$('content').querySelector('.journal')?'pause':''
+    if(mode==='walk'&&$('toast').hidden&&!H?.blocked()&&!H?.reacting()&&actionWait<=0)return 'walk'
+    return ''
+  }
+})
 window.addEventListener('pagehide',()=>{if(mode==='walk')save()})
 $('start').onclick=()=>begin(false)
 $('again').onclick=title
@@ -1380,7 +1427,7 @@ document.addEventListener('visibilitychange',()=>{
   }else if(context)unlock()
 })
 window.addEventListener('keydown',e=>{
-  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||!$('loading').hidden)return
+  if($('update-dialog').open||e.repeat||e.metaKey||e.ctrlKey||e.altKey||!$('loading').hidden)return
   if(e.code==='Escape'){
     if(mode==='walk'&&heldKey){showKey();return}
     if(mode==='modal'&&performance.now()-unlockedAt<220)return
