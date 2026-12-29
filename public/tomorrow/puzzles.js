@@ -1,7 +1,8 @@
 // Chapter I's CRT plays three stills. The lens event belongs to opening the
 // recording, so turning a page never starts, cancels or rewinds its clock.
 export function puzzle(id, root, api) {
-  if (id !== 'cctv') throw new Error('Unknown monitor: ' + id)
+  if (id === 'diary') return diary(root, api)
+  if (id !== 'cctv') throw new Error('Unknown puzzle: ' + id)
   const panel = document.createElement('section')
   panel.className = 'mrp mrp-cctv'
   panel.setAttribute('aria-label', '玄關監視器')
@@ -106,6 +107,184 @@ export function puzzle(id, root, api) {
     window.removeEventListener('keydown', key, true)
     cancelAnimationFrame(request)
     for (const voice of voices) voice?.stop?.()
+    panel.remove()
+  }
+}
+
+function add(parent, tag, cls, text) {
+  const node = document.createElement(tag)
+  if (cls) node.className = 'mrp-' + cls
+  if (text != null) node.textContent = text
+  parent.append(node)
+  return node
+}
+
+function button(parent, cls, text, action) {
+  const b = add(parent, 'button', cls, text)
+  b.type = 'button'
+  if (action) b.addEventListener('click', action)
+  return b
+}
+
+function pressed(node, active) {
+  node.setAttribute('aria-pressed', String(active))
+}
+
+// Three real paper edges. The two matching polygons share the same silhouette.
+function diary(root, api) {
+  const panel = document.createElement('section')
+  panel.className = 'mrp mrp-diary'
+  panel.setAttribute('aria-label', '日記碎片')
+  root.replaceChildren(panel)
+  const page = add(panel, 'div', 'page')
+  const guidance = '拖曳紙片，或依序選兩片交換位置。'
+  const hint = '寫著日期的放最上面，「我到底做錯什麼呢」在中間。'
+  const guide = add(page, 'p', 'guide', guidance)
+  guide.setAttribute('aria-live', 'polite')
+  const body = add(page, 'div', 'body')
+  const status = add(page, 'p', 'status')
+  status.setAttribute('role', 'status')
+  const clear = () => { status.textContent = '' }
+
+  const text = api.data.diary
+  const rack = add(body, 'div', 'pieces')
+  const order = [2, 0, 1]
+  let selected = -1, drag = null
+  const scraps = text.map((line, i) => {
+    const scrap = button(rack, 'scrap', null)
+    scrap.dataset.cut = i
+    if (i === 0) add(scrap, 'i', 'date', '11 月 19 日')
+    add(scrap, 'span', 'writing', line)
+    const handle = add(scrap, 'span', 'handle')
+    handle.setAttribute('aria-hidden', 'true')
+    return scrap
+  })
+  function paint() {
+    for (const [position, id] of order.entries()) {
+      const scrap = scraps[id]
+      pressed(scrap, selected === id)
+      scrap.setAttribute('aria-label', '第' + (position + 1) + '張　' + (id === 0 ? '11 月 19 日　' : '') + text[id])
+      rack.append(scrap)
+    }
+  }
+  function swap(a, b) {
+    const i = order.indexOf(a), j = order.indexOf(b)
+    order[i] = b
+    order[j] = a
+    selected = -1
+    clear()
+    paint()
+    api.sound('paper')
+  }
+  function pick(id) {
+    if (selected >= 0 && selected !== id) swap(selected, id)
+    else {
+      selected = selected === id ? -1 : id
+      scraps.forEach((node, i) => pressed(node, selected === i))
+      status.textContent = selected >= 0 ? '再選一片交換位置。' : ''
+      api.sound('click')
+    }
+    scraps[id].focus()
+  }
+  for (const [id, scrap] of scraps.entries()) {
+    let dragged = false
+    scrap.addEventListener('click', event => {
+      if (event.detail && dragged) return
+      pick(id)
+    })
+    scrap.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || drag) return
+      const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+      if (!step) return
+      event.preventDefault()
+      const other = order[order.indexOf(id) + step]
+      if (other != null) swap(id, other)
+      scrap.focus()
+    })
+    scrap.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || drag) return
+      dragged = false
+      if (event.pointerType === 'touch' && rack.classList.contains('mrp-scroll') && !event.target.closest('.mrp-handle')) return
+      drag = {start:event.clientY, pointer:event.pointerId, target:id,
+        centers:scraps.map(n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2 })}
+      scrap.setPointerCapture(event.pointerId)
+    })
+    scrap.addEventListener('pointermove', event => {
+      if (!drag || drag.pointer !== event.pointerId) return
+      const dy = event.clientY - drag.start
+      if (!dragged && Math.abs(dy) < 7) return
+      dragged = true
+      scrap.dataset.moved = 'true'
+      scrap.style.setProperty('--mrp-y', dy + 'px')
+      const distance = drag.centers.map(center => Math.abs(center - (drag.centers[id] + dy)))
+      drag.target = distance.indexOf(Math.min(...distance))
+      scraps.forEach((node, i) => node.classList.toggle('mrp-drop', i !== id && i === drag.target))
+    })
+    function finish(event) {
+      if (!drag || drag.pointer !== event.pointerId) return
+      const {target} = drag
+      drag = null
+      scrap.style.removeProperty('--mrp-y')
+      scraps.forEach(node => node.classList.remove('mrp-drop'))
+      // The compatibility click can arrive much later on a touch display.
+      // Reset its guard on the next pointerdown, independently of the visual.
+      delete scrap.dataset.moved
+      if (dragged && event.type === 'pointerup' && target !== id) swap(id, target)
+    }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) scrap.addEventListener(type, finish)
+  }
+  paint()
+  // A short webview or enlarged text can make the paper fill the viewport.
+  // Leave its text scrollable there and keep a dedicated drag strip at right.
+  const observer = new ResizeObserver(() => {
+    rack.classList.toggle('mrp-scroll', panel.scrollHeight > panel.clientHeight)
+  })
+  observer.observe(panel)
+  observer.observe(page)
+  const controls = add(page, 'div', 'actions')
+  button(controls, 'confirm', '拼回日記', () => {
+    if (order.every((id, index) => id === index)) {
+      api.done()
+      return
+    }
+    api.sound('click')
+    status.textContent = order[0] === 0 ? '下方兩片的撕痕還沒合上。' : '頁首的日期在哪一片？'
+  })
+  const help = button(controls, 'help', '提示', () => {
+    const show = help.getAttribute('aria-expanded') !== 'true'
+    help.setAttribute('aria-expanded', String(show))
+    help.textContent = show ? '收起提示' : '提示'
+    guide.textContent = show ? hint : guidance
+  })
+  help.setAttribute('aria-expanded', 'false')
+  let timer, started, remaining = 300000
+  function hintTimer() {
+    if (timer != null) {
+      clearTimeout(timer)
+      remaining -= performance.now() - started
+      timer = null
+    }
+    if (document.hidden || remaining <= 0) return
+    started = performance.now()
+    timer = setTimeout(() => {
+      timer = null
+      remaining = 0
+      if (panel.isConnected && help.getAttribute('aria-expanded') === 'false') help.click()
+    }, remaining)
+  }
+  document.addEventListener('visibilitychange', hintTimer)
+  hintTimer()
+  panel.addEventListener('keydown', event => {
+    if (event.metaKey || event.altKey || event.ctrlKey || event.code !== 'KeyE') return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) event.target.click()
+  })
+  scraps[order[0]].focus({preventScroll:true})
+  return () => {
+    document.removeEventListener('visibilitychange', hintTimer)
+    clearTimeout(timer)
+    observer.disconnect()
     panel.remove()
   }
 }

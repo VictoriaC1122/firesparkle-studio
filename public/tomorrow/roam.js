@@ -16,7 +16,7 @@ uniform vec3 eye,axis,up,front;
 uniform vec2 view;
 uniform vec3 frustum;
 uniform float looped;
-uniform bvec4 encounter;
+uniform highp vec4 encounter;
 uniform bool tapClosed;
 uniform bool taken;
 uniform vec4 story;
@@ -95,8 +95,8 @@ void main(){
     if(taken){gl_Position=vec4(2.,2.,2.,1.);return;}
     kind=0;
   }else if(kind>=192 && kind<208){
-    bool show=kind==192?encounter.x:kind==193?encounter.y:encounter.z;
-    if(!show){gl_Position=vec4(2.,2.,2.,1.);return;}
+    opacity=kind==192?encounter.x:kind==193?encounter.y:encounter.z;
+    if(opacity<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
     kind=kind==194?0:251;
   }else if(kind>=64 && kind<192){
     if(looped>.5){
@@ -162,7 +162,7 @@ uniform highp sampler3D solids;
 uniform vec3 phase;
 uniform sampler2D noiseFrame, cacheFrame, clipping, calendar, desks, textiles, calico;
 uniform bool restored;
-uniform bvec4 encounter;
+uniform highp vec4 encounter;
 uniform bool taken;
 uniform vec3 eye,front,axis,up;
 uniform vec2 view;
@@ -863,6 +863,7 @@ export function sight(foot,front,right,up,A,B,world,flags,previous,height=1.568)
     const door=['parents','wash','sister','spring'].includes(id)
     if(door&&flags[id+'_open'])continue
     if(['hanger','flashlight','push','tap','news_bits'].includes(id)&&flags[id])continue
+    if(id==='valve'&&flags.tap)continue
     if(id==='desk_coins'&&!flags.desk_change||id==='diary'&&!flags.push||id==='parents_bed'&&flags.bed_touched||
        id==='entry'&&flags.door_ajar||id==='under_table'&&height>1||id==='box'&&inside||
        (id==='close_lid'||group==='boxInside')&&!inside||id==='fold_corner'&&flags.box_clothes_folded)continue
@@ -1414,7 +1415,7 @@ void main(){
     const f=clamp((smoke-7)/85,0,1)
     g.uniform3f(locs[10],flags.news?1:0,flags.solved?1:0,f*f*(3-2*f))
     g.uniform1i(locs[11],flags.tap?1:0)
-    g.uniform4i(locs[8],+!!fx.opacity.last,+!!fx.opacity.figure,+!!fx.opacity.feet,0)
+    g.uniform4f(locs[8],fx.opacity.last,fx.opacity.figure,fx.opacity.feet,0)
     // Test the support point of each box against the camera's clip planes.
     const side=(axis,scale,sign)=>[
       front[0]*scale+axis[0]*sign,front[1]*scale+axis[1]*sign,front[2]*scale+axis[2]*sign]

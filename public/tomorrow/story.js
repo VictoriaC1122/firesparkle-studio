@@ -45,6 +45,7 @@ export function story(book,root,{play,back,done,call}){
     if(!document.hidden){
       elapsed+=dt
       if(knocking){
+        call.fadeAtDoor?.(elapsed)
         if(elapsed>=1.8){turn(at+1);return}
       }else{
         if(voice?.waiting&&elapsed>=15)voice.stop()

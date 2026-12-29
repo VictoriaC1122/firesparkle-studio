@@ -22,7 +22,9 @@ const pivots={
   shade:[-.219,3.006,2.984],unknown:[.346,3.006,-3.156],father:[.514,3.006,-5.684],mother:[-4.56,3.003,5.34]
 }
 const stepsAtDoor=[[.65,'other2',.61,10.31],[1.57,'other4',.37,9.45],[2.35,'other1',.22,8.73],[3.25,'other3',-.09,7.83]]
-const noTouch='我可不敢碰。',who='誰在那裡？'
+const noTouch='我可不敢碰。',who='誰在那裡？',returned='我怎麼又回來了？'
+const spokenLines=new Map([[noTouch,'no_touch'],[who,'who_there'],[returned,'back_again']])
+const shadowFade=1.55
 
 // As with game.watching, only the FIRST intersection matters. The simple
 // collision hulls under tables and sinks also cover the space below them.
@@ -84,7 +86,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
   const discoveries=[]
   function showLine([text,hold]){
     beats.length=0
-    const spoken=text===who||text===noTouch
+    const spoken=spokenLines.has(text)
     reaction=spoken?text:''
     protectedTime=spoken?hold:min(hold,clamp(.64+.108*text.length,1.44,3))
     say(text,hold*1000)
@@ -103,7 +105,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     if(delayed&&(delay-=dt)<=0){
       if(!captionText||captionText()===delayed){
         voice?.stop()
-        voice=emit(delayed===who?'who_there':'no_touch',-6)
+        voice=emit(spokenLines.get(delayed),-6)
       }
       delayed=''
     }
@@ -117,16 +119,14 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       inhale=1.32;heartbeat=.18;silence=1.63
     }
     startled=1.24;fear=max(fear,.673);dirty=true
-    if(words&&(id==='feet'||!beats.length&&!(state.panic<11.4)))discoverLine(id==='feet'?noTouch:who)
+    if(words)discoverLine(id==='feet'?noTouch:who)
   }
   function ask(id){
+    delete F.shadow_wait
     if(F['reacted_'+id])return
-    if(state.panic<11.41){
-      F.shadow_wait=id
-      startle(id);return
-    }
-    delete F.shadow_wait;F.asked_shadow=true
-    flag('reacted_'+id);startle(id,true)
+    const first=!F.asked_shadow
+    F.asked_shadow=true
+    flag('reacted_'+id);startle(id,first)
   }
   function mood(dt){
     const age=Number.isFinite(state.opening)?state.opening-2.75:-1
@@ -346,7 +346,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
 
   // presence.gd. The sequence is interrupted if the player opens the door
   // after the first sound. Testing the handle doesn't turn it into a lock.
-  let release=-1,fibres=null,fibreDB=-13,washer=1.2
+  let release=-1,fibres=null,washer=1.2
   function footsteps(dt){
     const [x,y,z]=cam.foot
     if(!F.steady||F.lever_tried||F.answered){
@@ -366,23 +366,17 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     if(t>4.27)dirty=true
     if(t>=5.9)flag('lever_tried')
   }
-  const stopFibres=()=>{fibres?.stop();fibres=null;fibreDB=-13}
+  const stopFibres=()=>{fibres?.stop();fibres=null}
   function basin(dt){
     if(!o.hand||F.wrung_dry){stopFibres();return}
     const [x,y,z]=cam.foot,near=y<.4&&x>1.21&&z<-.61
+    if(!F.tap&&near){
+      if(!fibres)fibres=play('wet_fibres',gain(-19),true,{at:p.hand,reach:1.95})
+    }else stopFibres()
     if(F.tap){
       if(near&&release<0&&(cam.eye[1]-y<.97||cam.front[1]<sin(-.5))&&beneath(p.hand,2.24,.74))release=0
       if(release>=0)release+=dt
-      if(near){
-        if(!fibres)fibres=play('wet_fibres',gain(-13),true,{at:p.hand,reach:1.95})
-        const pitch=1-.39*smooth(.1,1.55,release)
-        const db=-19-39*smooth(.24,1.56,release)-(state.waterDelay>0?14*smooth(0,.55,.84-state.waterDelay):0)
-        fibreDB=move(fibreDB,db,dt*28)
-        fibres?.mix?.(gain(fibreDB),pitch,p.hand)
-      }else stopFibres()
-      if(release>=1.58){
-        stopFibres();o.drop=0;flag('wrung_dry');return
-      }
+      if(release>=1.58){flag('wrung_dry');return}
     }
     fx.wring+=dt*(1-smooth(.07,1.58,release))
     fx.dropY=-.251-.293*(fx.wring*1.3%1)**2
@@ -455,22 +449,25 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     value=Number(value||0)
     if(o[id]!==value){o[id]=value;dirty=true}
   }
+  function fadeShadow(id){
+    disturbances[id]=min(disturbances[id]??shadowFade,shadowFade)
+  }
   function shadow(id,on){
     const t=disturbances[id]
-    opacity(id,on&&!gone.has(id)&&(t!==undefined?smooth(0,.83,t):!F['noticed_'+id]))
+    opacity(id,on&&!gone.has(id)&&(t!==undefined?min(1,t/shadowFade):!F['noticed_'+id]))
   }
   function visible(){
-    const memory=F.solved&&!F.last_memory&&F.registered_log&&F.cache&&(F.family_photo||F.photo)
+    const memory=F.solved&&!F.last_memory&&F.tap&&F.cloth&&F.registered_log&&F.cache&&(F.family_photo||F.photo)
     opacity('memory',memory);opacity('seated_memory',memory);opacity('standing_memory',memory)
-    opacity('figure',F.loop&&!F.chair&&!F.diary&&!memory)
+    shadow('figure',F.loop&&!memory&&(!F.chair&&!F.diary||!!disturbances.figure))
     opacity('feet',F.diary&&!F.solved)
     opacity('last',F.answered&&F.knock&&!F.door_echo)
-    opacity('shade',F.news&&!F.shade)
+    shadow('shade',F.news&&(!F.shade||!!disturbances.shade))
     opacity('sash',!F.portrait_changed)
     opacity('hand',!gone.has('hand'))
-    opacity('drop',o.hand&&!F.wrung_dry)
+    opacity('drop',o.hand&&!F.tap&&!F.wrung_dry)
     opacity('sleeve0',F.tap);opacity('sleeve1',F.tap)
-    opacity('bath_echo',state.waterDelay>0&&.84-state.waterDelay>.087&&.84-state.waterDelay<.79)
+    opacity('bath_echo',state.waterDelay>.05&&.84-state.waterDelay>.087&&min(1,(state.waterDelay-.05)/.53))
     opacity('seam',seam>=0&&!F.spring_open)
     opacity('table_shadow',disturbances.empty>=.46&&!memory)
     shadow('empty',F.diary&&!memory)
@@ -519,7 +516,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       if(!F.noticed_feet&&lookingAtFeet()){flag('noticed_feet');startle('feet',true)}
       if(o.empty&&!F.noticed_empty&&watching(up(p.empty,1.25),3.97,.805))
         notice('empty','floor_creak',p.empty,7.5)
-      if(F.crouch&&disturbances.empty&&cam.front[1]<sin(-.207))disturbances.empty=min(disturbances.empty,.48)
+      if(F.crouch&&disturbances.empty&&cam.front[1]<sin(-.207))fadeShadow('empty')
       if(o.hand&&!F.noticed_washing&&x>1.28&&z<-.76&&(cam.eye[1]-y<.97||cam.front[1]<sin(-.567))&&beneath(p.hand,2.24,.74))
         notice('washing','cloth_shift',p.hand)
       if(F.tap&&F.noticed_washing&&(x<1.21||z>-.61))gone.add('hand')
@@ -556,7 +553,7 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       if(o.father&&!F.noticed_father&&watching(up(p.father,1.365),5.75,.836))notice('father','mother',p.father,6.92)
     }
     for(const id of ['unknown','father','mother'])if(o[id]&&dist(p[id],cam.foot)<.755){
-      ask(id);gone.add(id);delete disturbances[id]
+      F['noticed_'+id]=true;ask(id);fadeShadow(id)
     }
   }
   function resetBlink(){fx.portraitTime=fx.blink=0;fx.portraitBlink=-1}
@@ -632,6 +629,9 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     if(!F.call_hung_up||F.knock||F.door_echo)return
     flag('knock');resetRoom();spatial('knock',entry,-3,4.1)
   }
+  function fadeAtDoor(elapsed){
+    if(!F.door_echo)opacity('last',clamp((1.8-elapsed)/1.38,0,1))
+  }
   function revealWire(){
     if(!F.call_hung_up||F.door_echo)return
     callKnock()
@@ -648,14 +648,14 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       flag('again');emit('return',-7,[1.56,2.33,1.58])
     }
     seated=max(0,seated-dt)
-    if(o.figure&&y<.48&&z>3.4&&z<5.92&&x<.8&&watching(up(p.figure,1.18),4.5,.738)){
+    if(o.figure&&!F.chair&&y<.48&&z>3.4&&z<5.92&&x<.8&&watching(up(p.figure,1.18),4.5,.738)){
       if(!F.sat){flag('sat');ask('figure');seated=1.24}
       if(seated>0)return
-      flag('chair');emit('floor_creak',-4,p.figure,.82);chairTime=0
+      fadeShadow('figure');flag('chair');emit('floor_creak',-4,p.figure,.82);chairTime=0
     }
-    if(o.shade&&y>2.85&&z> -1.68&&z<3.3&&abs(x)<1.17&&
+    if(o.shade&&!F.shade&&y>2.85&&z> -1.68&&z<3.3&&abs(x)<1.17&&
       (watching(up(p.shade,1.34),5,.72)||dist(cam.foot,p.shade)<1.26)){
-      ask('shade');flag('shade');emit('echo_dining',-7,[1.8,1.1,3.6])
+      ask('shade');fadeShadow('shade');flag('shade');emit('echo_dining',-7,[1.8,1.1,3.6])
     }
     if(F.last_memory&&!F.answered){fx.phone=.81+.78*sin(fx.clock*5.2);animate()}
     hauntRoom(dt)
@@ -828,10 +828,11 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
     emit('horror_screen_fault',-8,world.points.news)
     update()
   }
-  function afterDiary(){fx.feetHint=12;visible();update()}
+  function afterDiary(){if(o.figure)fadeShadow('figure');fx.feetHint=12;visible();update()}
   function turnBack(first){
     if(first)state.panic=0
     resetRoom();clearLines();beats.length=0
+    if(first)discoverLine(returned,3.2)
     update()
   }
   function animateHouse(dt){
@@ -895,5 +896,5 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
   o.trail=0
   resetRoom()
   return {tick,read,pause,stop,touch,ask,reacting:()=>!!reaction&&protectedTime>0&&captionBusy()&&captionText?.()===reaction,afterNews,afterDiary,afterMonitor,turnBack,startle,blocked,callKnock,revealWire,
-    discoverLine,sequence,lookingAtFeet,step,fx,trail}
+    discoverLine,sequence,lookingAtFeet,step,fx,trail,stopFibres,fadeAtDoor}
 }
