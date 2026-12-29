@@ -627,14 +627,13 @@ export function haunt({state,world,play,say,mark,update=()=>{},ambience=()=>{},c
       }
     }
   }
-  // The caller stays on the line. These cues belong to the conversation,
-  // not a second walk to the front door or a second incoming call.
+  // Mother sees the figure and the severed cord after putting the receiver down.
   function callKnock(){
-    if(!F.answered||F.knock||F.door_echo)return
+    if(!F.call_hung_up||F.knock||F.door_echo)return
     flag('knock');resetRoom();spatial('knock',entry,-3,4.1)
   }
   function revealWire(){
-    if(!F.answered||F.door_echo)return
+    if(!F.call_hung_up||F.door_echo)return
     callKnock()
     flag('door_echo');opacity('last',false);emit('cloth_shift',-9)
   }

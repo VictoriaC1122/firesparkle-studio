@@ -13,26 +13,30 @@ export function story(book,root,{play,back,done,call}){
   const line=add(reader,'p','story-words')
   const actions=add(reader,'div','story-actions')
   const total=book.pages.length
-  let at=0,choice=0,voice=null,closed=false
+  let at=call?.start??0,choice=0,voice=null,closed=false
   line.setAttribute('aria-live','polite')
   line.setAttribute('aria-atomic','true')
   // Only a live call advances itself. Wait for the actual voice to finish,
   // keeping silent or muted lines on screen long enough to read.
   let frame,elapsed=0,last=0,endedAt=null,paused=false,knocking=false
-  function replay(){
+  // A single reader spans the caller and the memory that follows. Neither
+  // timed playback nor keyboard shortcuts can cross the hang-up boundary.
+  const connected=()=>call&&at<call.firstThought
+  const canAdvance=()=>at+1<(connected()?call.firstThought:total)
+  function replay(delay=0){
     if(closed)return
     voice?.stop()
     const page=book.pages[at]
     line.textContent=page.text
     knocking=false
-    voice=page.sound?play(page.sound,.631):null
+    voice=page.sound?play(page.sound,.631,false,{delay}):null
     if(!call)return
     if(paused)call.hold(false)
     paused=false
     call.pause.textContent='暫停'
     elapsed=0;endedAt=null;last=performance.now()
     cancelAnimationFrame(frame)
-    if(at<total-1)frame=requestAnimationFrame(advance)
+    if(canAdvance())frame=requestAnimationFrame(advance)
   }
   function advance(now){
     if(closed||paused)return
@@ -61,7 +65,7 @@ export function story(book,root,{play,back,done,call}){
     call.hold(paused)
     call.pause.textContent=paused?'繼續':'暫停'
     if(paused)cancelAnimationFrame(frame)
-    else if(at<total-1){
+    else if(canAdvance()){
       last=performance.now()
       frame=requestAnimationFrame(advance)
     }
@@ -87,24 +91,33 @@ export function story(book,root,{play,back,done,call}){
     if(!call)back()
     done?.(answer)
   }
-  function turn(n){
+  function turn(n,hangUp=false){
     if(closed||n<0||n>=total)return
+    if(hangUp){
+      if(!connected())return
+      voice?.stop()
+      voice=null
+      call.hangUp()
+    }else if(call&&connected()!==(n<call.firstThought))return
     at=n
     const page=book.pages[at]
     reader.dataset.page=String(at+1)
     call?.position(at)
     actions.replaceChildren()
-    if(at+1<total)button('下一段','next',()=>turn(at+1))
-    else if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))
-    else if(book.action)button(book.action,'commit',()=>commit())
-    else button('收起','close',back)
-    if(at>0)button('上一段','prev',()=>turn(at-1))
-    if(page.sound)button('重聽','replay',replay)
+    if(canAdvance())button('下一段','next',()=>turn(at+1))
+    if(connected())button('放下','hangup',()=>turn(call.firstThought,true))
+    if(at===total-1){
+      if(book.choices)book.choices.forEach((label,i)=>button(label,i?'no':'yes',()=>commit(i===0)))
+      else if(book.action)button(book.action,'commit',()=>commit())
+      else button('收起','close',back)
+    }
+    if(at>0&&at!==call?.firstThought)button('上一段','prev',()=>turn(at-1))
+    if(page.sound)button('重聽','replay',()=>replay())
     if(!call&&(at+1<total||book.action||book.choices))button('收起','close',back)
     select(0)
     root.scrollTop=0
     if(!call)play('click',.20)
-    replay()
+    replay(hangUp ? .35 : 0)
   }
   function key(event){
     if(closed||event.ctrlKey||event.altKey||event.metaKey||event.isComposing)return
@@ -128,7 +141,7 @@ export function story(book,root,{play,back,done,call}){
   }
   const backLabel=call?.pause.textContent
   if(call)call.pause.onclick=toggle
-  turn(call?.start??0)
+  turn(at)
   window.addEventListener('keydown',key,true)
   return ()=>{
     closed=true

@@ -1,14 +1,14 @@
-import {puzzle} from './puzzles.js?v=cb38d2257e0bea9b'
-import {story} from './story.js?v=cb38d2257e0bea9b'
-import {awakening,stopAwakening} from './awakening.js?v=cb38d2257e0bea9b'
-import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=cb38d2257e0bea9b'
+import {puzzle} from './puzzles.js?v=7c3d2016b2348e59'
+import {story} from './story.js?v=7c3d2016b2348e59'
+import {awakening,stopAwakening} from './awakening.js?v=7c3d2016b2348e59'
+import {spawn,roam,shortcuts,drawShortcut} from './roam.js?v=7c3d2016b2348e59'
 
-import {haunt} from './haunt.js?v=cb38d2257e0bea9b'
-import {household} from './household.js?v=cb38d2257e0bea9b'
-import {scene} from './scene.js?v=cb38d2257e0bea9b'
+import {haunt} from './haunt.js?v=7c3d2016b2348e59'
+import {household} from './household.js?v=7c3d2016b2348e59'
+import {scene} from './scene.js?v=7c3d2016b2348e59'
 let reply=null,H,D,reader=0,probeNote='',actionWait=0
 const $=s=>document.getElementById(s)
-const url=path=>path+'?v=cb38d2257e0bea9b'
+const url=path=>path+'?v=7c3d2016b2348e59'
 const fetchJSON=async path=>{
   const r=await fetch(url(path))
   if(!r.ok)throw Error(path)
@@ -38,11 +38,15 @@ if(['door','outside','down'].includes(state.view)){
   if(state.view==='down')state.pose={foot:[.96,-3,8.51],yaw:0,pitch:-.14}
 }
 if(F.table)F.last_memory=true
+// The caller has two lines. The next line is Mother's own question.
+const firstThought=2
 // A previous build allowed a preview, then made the player hang up after
 // six lines. Resume that slot at the first unheard line, with no new ring.
 if(state.pending==='missed')state.pending=''
 if(!F.done&&(state.pending==='ending'||state.pending==='call'||F.answered||F.door_echo)){
   if(!Number.isInteger(state.call_page))state.call_page=F.answered||F.door_echo||state.pending==='ending'?6:0
+  if(F.call_hung_up)state.call_page=Math.max(firstThought,state.call_page)
+  if(state.call_page>=firstThought)F.call_hung_up=true
   if(state.call_page>=6)F.knock=F.door_echo=true
   F.answered=F.last_memory=state.begun=true
   state.pending='call'
@@ -139,7 +143,7 @@ const mobile=navigator.deviceMemory<=4||/iPhone|iPad|iPod/.test(navigator.userAg
   (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||matchMedia('(pointer:coarse)').matches))
 // A process termination bypasses JS errors and WebGL context-lost events.
 // Keep just the interrupted step locally and outside the actual save slot.
-const launchKey=storage+'.launch.cb38d2257e0bea9b'
+const launchKey=storage+'.launch.7c3d2016b2348e59'
 const interrupted=mobile&&load(launchKey,null)
 const steps={start:'準備資料',mesh:'載入房間',shaders:'準備畫面',textures:'載入材質',lighting:'準備光影','first-frame':'顯示場景'}
 const safe=!!(interrupted&&Object.hasOwn(steps,interrupted))
@@ -263,7 +267,7 @@ function play(name,volume=.47,loop=false,settings={},position=null){
   soundBuffer(name,ctx).then(buffer=>{
     if(!node)return
     if(!buffer){instance.stop();return}
-    node.buffer=buffer;node.start()
+    node.buffer=buffer;node.start(ctx.currentTime+(opt.delay||0))
   })
   return instance
 }
@@ -493,7 +497,7 @@ $('settings').onclick=()=>{
 }
 function pauseMenu(){
   const p=panel('暫停')
-  add(p,'small','明日　／　第一章　為妳　 v3.0.10　#185')
+  add(p,'small','明日　／　第一章　為妳　 v3.0.11　#186')
   p.classList.add('journal')
   add(p,'h3',locationName())
   const row=add(p,'div',null,'row')
@@ -1064,11 +1068,13 @@ function finishMemory(){
 }
 function telephone(){
   if(!F.last_memory){say('電話沒響。');return}
+  let pickup
   if(!F.answered){
     state.pending='call'
     state.call_page=0
+    F.call_hung_up=false
     mark('answered')
-    play('receiver',.316)
+    pickup=play('receiver',.316)
   }
   const pages=clips.story.call.pages
   const afterKnock=pages.findIndex(p=>p.sound==='still_here')
@@ -1081,11 +1087,17 @@ function telephone(){
   }
   memory('call',finish,{
     start:Math.max(0,Math.min(pages.length-1,state.call_page)),
-    pause:$('back'),hold:pauseReceiver,
+    firstThought,pause:$('back'),hold:pauseReceiver,
+    hangUp(){
+      // position() saves the flag and the first thought together.
+      pickup?.stop()
+      F.call_hung_up=true
+      play('receiver',.25,false,.82)
+    },
     position(at){
       state.call_page=at
       if(at>=afterKnock)H.revealWire()
-      camera(F.door_echo?'phone':'ring')
+      camera(F.door_echo?'phone':F.call_hung_up?'rest':'ring')
       save()
     },
     bridge(at){

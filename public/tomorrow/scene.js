@@ -91,7 +91,10 @@ export function scene(world,state,H,D){
       draw['shirt'+i]={axisYaw,turn:[0,0,fx.shirtTilt[i]]}
       if(i<2)draw['sleeve'+i]={axisYaw,turn:[0,0,fx.sleeveTilt[i]],scale:[1,fx.sleeveScale[i],1]}
     }
-    draw.phoneWire={visible:!F.door_echo}
+    const lifted=!!F.answered&&!F.call_hung_up
+    draw.handset=lifted?groups.handset.lifted:null
+    draw.raisedWire={visible:lifted}
+    draw.phoneWire={visible:!lifted&&!F.door_echo}
     draw.copper={visible:!!F.door_echo}
     const opened=!!F.box&&!F.box_closed
     draw.boxCorner={visible:opened&&!F.box_clothes_folded}
