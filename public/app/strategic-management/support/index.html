@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="第一次打開《策略管理》，可以從「今日」先練 3 張卡。App 適用於 iOS 17 以上的 iPhone，介面為繁體中文，不必登入也能離線讀書。">
+  <meta name="description" content="每天從「今日」練 3 張卡，或挑一道考古題試寫。《策略管理》適用於 iOS 17 以上的 iPhone，可以離線使用，無須登入。">
 
   <link rel="canonical" href="https://firesparkle.com/app/strategic-management/support/">
   <title>使用指南 · 策略管理</title>
@@ -35,6 +35,7 @@
     .language { font-size:.92rem; border:1px solid var(--line); border-radius:2rem; padding:.18rem; gap:.1rem }
     .language a { min-height:44px; display:grid; place-items:center; padding:.28rem .92rem; text-decoration:none; border-radius:1.7rem }
     .language [aria-current] { color:var(--white); background:var(--leaf); font-weight:600 }
+    article { scroll-margin-top:12rem }
     .hero { padding:clamp(2.25rem,6vw,4rem) 0 clamp(1.8rem,4vw,3.1rem); max-width:47rem }
     .edition { font-size:.88rem; letter-spacing:.055em; font-weight:600; color:var(--gold) }
     h1,h2 { text-wrap:balance; line-height:1.32; color:var(--ink) }
@@ -43,6 +44,9 @@
     h2 { font-size:clamp(1.27rem,2.5vw,1.5rem); margin:0 0 .85rem; letter-spacing:-.01em }
     p { margin:0 0 .95rem; text-wrap:pretty }
     .hero p { margin:0; color:var(--quiet); font-size:clamp(1.04rem,2vw,1.22rem) }
+    .edition-note { margin-top:1.15rem; border-inline-start:3px solid var(--gold); padding:.1rem 0 .1rem 1rem }
+    .hero .edition-note p { font-size:.98rem; color:var(--ink) }
+    .edition-note p + p { margin-top:.45rem }
     .columns { display:grid; grid-template-columns:minmax(9rem,1fr) minmax(0,3.5fr); gap:clamp(2rem,5vw,4rem); align-items:start }
     .contents { position:sticky; top:1.5rem; border-top:2px solid var(--leaf); padding-top:1.35rem }
     .contents span { display:block; margin-bottom:.48rem; color:var(--quiet); font-size:.84rem; font-weight:600 }
@@ -128,9 +132,13 @@
   <main>
     <article lang="zh-Hant" id="zh">
       <header class="hero">
-        <div class="edition">iPhone 版 · 1.0</div>
+        <div class="edition">iPhone 版 · 1.0 / 1.1</div>
         <h1>使用指南</h1>
-        <p>第一次打開《策略管理》，可以從「今日」先練 3 張卡。App 適用於 iOS 17 以上的 iPhone，介面為繁體中文，不必登入也能離線讀書。</p>
+        <p>每天從「今日」練 3 張卡，或挑一道考古題試寫。《策略管理》適用於 iOS 17 以上的 iPhone，可以離線使用，無須登入。</p>
+        <div class="edition-note">
+          <p><strong>1.1 版怎麼切換中英文？</strong> 在「今日」點 EN 或「中」。在內建專章和記憶卡裡也能切換，會停在同一章或同一張卡。</p>
+          <p>1.0 版的介面只有繁體中文。若看不到 EN，可以到 <a href="https://apps.apple.com/app/id6852306712">App Store 查看更新</a>。請保留原本的 App，以免遺失筆記和進度。</p>
+        </div>
       </header>
       <div class="columns">
         <nav class="contents" aria-label="本頁目錄">
@@ -146,8 +154,9 @@
         <section id="zh-start" aria-labelledby="zh-start-title">
           <span class="number" aria-hidden="true">01</span>
           <div>
-            <h2 id="zh-start-title">通勤時想練幾張卡，從哪裡開始？</h2>
-            <ol><li>到「我的」開啟「考試設定與備份」，在「每日練習量」選 3、5 或 10 張。當天如果已經開始練習，新張數會在下一天生效。</li><li>回到「今日」，點「開始練習」。有到期的卡片時會優先出現，接著是新題。中途離開，當天再按「接著練習」就好。</li><li>先試著回答，點「看答案」核對。不確定自己漏了什麼嗎？展開「複習這個理論」，就能查到背後的原因和適用條件。</li><li>選「忘了」「還不熟」或「記得」。這一輪結束後，還不熟的卡片可以馬上再練一次。</li></ol>
+            <h2 id="zh-start-title">今天想練幾張卡，從哪裡開始？</h2>
+            <p>在 1.1 版，你也可以到「我的」設定「介面與教材語言」。中英文共用練習進度，筆記、作答和自訂教材保留原文。</p>
+            <ol><li>到「我的」開啟「考試設定與備份」，在「每日練習量」選 3、5 或 10 張。當天如果已經開始練習，新張數會在下一天生效。</li><li>回到「今日」，點「開始練習」。有到期的卡片時會優先出現，接著是新題。中途離開時，如果已評過至少一張卡，當天回來點「接著練習」。第一張還沒評分，就點「開始練習」。</li><li>先試著回答，點「看答案」核對。不確定自己漏了什麼嗎？展開「複習這個理論」，就能查到背後的原因和適用條件。</li><li>選「忘了」「還不熟」或「記得」。這一輪結束後，還不熟的卡片可以馬上再練一次。</li></ol>
             <p>想固定時間複習，可以在「考試設定與備份」開啟「每天提醒我練習」。允許通知後，選擇提醒時間。這項功能預設關閉。所有科目共用同一個提醒時間，換手機後要重新設定。</p>
             <p>收不到提醒時，請先檢查 iPhone 的通知權限和專注模式。即使已在 iPhone 停用通知，仍可回到 App 關閉「每天提醒我練習」，取消原有的排程。</p>
           </div>
@@ -175,7 +184,7 @@
             <h2 id="zh-progress-title">完成任務後，為什麼掌握度沒增加？</h2>
             <p>「今日」的勾選記錄你完成了哪些任務。「我的」顯示的掌握度，則是這個科目中標為「已掌握」的章節比例。你可以在專章調整熟悉度，或透過記憶卡更新。</p>
             <p>在「記憶卡」按「顯示答案」後，會看到三個選項。</p>
-            <ul><li><strong>再練一次</strong>　今天就可以重練。</li><li><strong>還不熟</strong>　安排明天複習，這一輪結束時也能重練。</li><li><strong>已記住</strong>　至少隔 3 天複習，間隔會隨自評結果延長，最長 60 天。</li></ul>
+            <ul><li><strong>再練一次</strong>　今天就可以重練。</li><li><strong>還不熟</strong>　安排明天複習，這一輪結束時也能重練。</li><li><strong>已記住</strong>　第一次選「已記住」，下次複習排在 3 天後。間隔最長 60 天。1.1 版若提前複習已記住的卡片，再選「已記住」會保留原訂複習日。</li></ul>
             <p>同一章的每張卡最近一次都選「已記住」，這章就會標為「已掌握」。有一張改選「還不熟」，章節就會回到「複習中」。若「今日到期」是空的，試試「未練習」或「全部」。</p>
           </div>
         </section>
@@ -194,6 +203,7 @@
             <h2 id="zh-backups-title">換手機時，怎麼帶走筆記和進度？</h2>
             <p>學習紀錄存在這支手機上，沒有帳號同步。換機或刪除 App 前，請先留一份備份。</p>
             <ol><li>用原本的手機打開「我的」，進入「考試設定與備份」，點「匯出備份」。檔案包含所有科目的紀錄和自訂教材。JSON 檔沒有加密，請存到你信任、換機後仍能開啟的位置。</li><li>在新手機裝好《策略管理》，確認能從「檔案」找到備份。在同一個設定頁點「還原備份」，選擇由 iPhone 版匯出的檔案。</li><li>核對科目數量。<strong>按下「確認還原」會取代目前所有科目與紀錄。</strong>若新手機上已有要保留的筆記，先取消，另外匯出一份。</li></ol>
+            <p>用 1.1 版還原 1.0 的備份，會保留目前的介面語言。</p>
             <p>匯入失敗時，先確認檔案已下載完成、格式未更動。若無法存檔，請檢查手機和備份位置的空間。若暫時讀不到學習紀錄，請保留現有備份，先試著重新開啟 App。這時候請別急著刪掉 App，以免連本機資料也一起刪除。</p>
           </div>
         </section>
@@ -212,9 +222,13 @@
     </article>
     <article lang="en" id="en">
       <header class="hero">
-        <div class="edition">iPhone · Version 1.0</div>
+        <div class="edition">iPhone · Versions 1.0 and 1.1</div>
         <h1>Help and support</h1>
-        <p>New to Strategic Management? Start with three cards in 今日 (Today). The app runs on iPhone with iOS 17 or later. The interface is in Traditional Chinese. You can study offline without an account.</p>
+        <p>Start with three cards on the Today screen or try a past exam question. Strategic Management works offline on iPhones running iOS 17 or later. No account is required.</p>
+        <div class="edition-note">
+          <p><strong>Switch languages in 1.1.</strong> Tap EN or 中 on the Today screen. You can also switch between English and Traditional Chinese in a built-in chapter or on a flashcard without losing your place.</p>
+          <p>Version 1.0 has a Traditional Chinese interface. If you don’t see EN on 今日 (Today), <a href="https://apps.apple.com/app/id6852306712">check the App Store for updates</a>. Keep the app installed to preserve your notes and progress.</p>
+        </div>
       </header>
       <div class="columns">
         <nav class="contents" aria-label="On this page">
@@ -230,46 +244,47 @@
         <section id="en-start" aria-labelledby="en-start-title">
           <span class="number" aria-hidden="true">01</span>
           <div>
-            <h2 id="en-start-title">How do I fit a few cards into my day?</h2>
-            <ol><li>Open 我的 (My Study), then 考試設定與備份 (Settings and Backups). Under 每日練習量 choose 3, 5, or 10 cards. If you have already started today’s set, the change takes effect tomorrow.</li><li>Go to 今日 (Today) and tap 開始練習 (Start). Due cards come first, followed by new ones. If you leave partway through, tap 接著練習 to resume that day.</li><li>Try answering from memory and tap 看答案 (Show answer). Expand 複習這個理論 to see how the theory works and when it applies.</li><li>Choose 忘了 (Forgot), 還不熟 (Still learning), or 記得 (Remembered). You can retry difficult cards as soon as the round ends.</li></ol>
-            <p>For a daily reminder, turn on 每天提醒我練習 in 考試設定與備份. Allow notifications and pick a time. Reminders are off by default. All subjects share one reminder time on this iPhone. Set it again if you switch phones.</p>
-            <p>If reminders do not appear, check your iPhone’s notification permissions and Focus settings. Even if you have disabled notifications in iOS, you can still turn off 每天提醒我練習 in the app to cancel the schedule.</p>
+            <h2 id="en-start-title">How do I start today’s practice?</h2>
+            <p>In 1.1, you can also open Profile (我的) and select App and study language. Both languages share your progress. Your notes, drafts, and custom materials stay in their original language.</p>
+            <ol><li>Open Profile, then Exam settings and backups. Under Daily goal choose 3, 5, or 10 cards. If you have already started today’s set, the change takes effect tomorrow.</li><li>Go to Today and tap Start practice. Due cards come first, followed by new ones. If you’ve rated at least one card, tap Resume practice to continue that day. If you left before rating the first card, tap Start practice.</li><li>Try answering from memory and tap Show answer. Expand Review the theory to see how the theory works and when it applies.</li><li>Choose Forgot, Unsure, or Got it. You can retry difficult cards as soon as the round ends.</li></ol>
+            <p>For a daily reminder, turn on Daily practice reminder in Exam settings and backups. Allow notifications and pick a time. Reminders are off by default. All subjects share one reminder time on this iPhone. Set it again if you switch phones.</p>
+            <p>If reminders do not appear, check your iPhone’s notification permissions and Focus settings. Even if you have disabled notifications in iOS, you can still turn off Daily practice reminder in the app to cancel the schedule.</p>
           </div>
         </section>
         <section id="en-plan" aria-labelledby="en-plan-title">
           <span class="number" aria-hidden="true">02</span>
           <div>
             <h2 id="en-plan-title">Can I start the 30-day plan on a different day?</h2>
-            <p>Yes. Open 今日 (Today), tap 30 天計畫, pick a day, and tap 設為今日計畫 (Set as today). Return to 今日 and tap 開始讀 (Start reading) to work through that day’s assignments in order. Complete them all to advance automatically the next day.</p>
-            <p>To compare two chapters, tap 理論比較 (Compare theories) on the Today screen and choose 自由比較 (Free comparison).</p>
+            <p>Yes. Open Today, tap 30-day plan, pick a day, and tap Set as today’s plan. Return to Today and tap Start to work through that day’s assignments in order. Complete them all to advance automatically the next day.</p>
+            <p>To compare two chapters, open Today and tap Compare, then Choose a pair.</p>
           </div>
         </section>
         <section id="en-answers" aria-labelledby="en-answers-title">
           <span class="number" aria-hidden="true">03</span>
           <div>
             <h2 id="en-answers-title">How do I practice in English and check my answer in Chinese?</h2>
-            <p>Open 考古題 (Question Bank), then choose 歷屆考題 (Past Exams) or 樣題 (Samples). Open a question and select 英文 (English), 中文 (Chinese), or 中英對照 (Both). Tap the play icon to start timing, then draft an outline under 我的作答 (My Answer). Tap 查看提綱與參考解答 to reveal the outline and model answers. You can choose the answer language separately.</p>
-            <p>Expand 原始題面與來源 to check the source. Some past questions were reconstructed from memory and may be incomplete. Samples, English prompt drills, and mock exams are listed separately. The drills and mock exams include key points for self-review. Consult your institution for current exam rules.</p>
-            <p>Notes and drafts are saved automatically on your device. Find them again under 我的 (My Study), then 收藏、筆記與作答 (Bookmarks, Notes and Answers).</p>
+            <p>Open Exams, then choose Past papers or Samples. Open a question and select English, Chinese, or Both. Tap the play icon to start timing, then draft an outline under My answer. Tap View outline and model answer. Under Answer language, choose Chinese to check your work while keeping the question in English.</p>
+            <p>Expand Original prompt and source to check the source. Some past questions were reconstructed from memory and may be incomplete. Samples, English prompt drills, and mock exams are listed separately. The drills and mock exams include key points for self-review. Consult your institution for current exam rules.</p>
+            <p>Notes and drafts are saved automatically on your device. Find them again under Profile, then Bookmarks, notes and drafts.</p>
           </div>
         </section>
         <section id="en-progress" aria-labelledby="en-progress-title">
           <span class="number" aria-hidden="true">04</span>
           <div>
             <h2 id="en-progress-title">Why didn’t my mastery score change after I finished a task?</h2>
-            <p>Checking off a task records what you completed that day. The mastery percentage in 我的 measures the share of chapters marked 已掌握 (Mastered) in this subject. You can set a chapter to 未開始 (Not started), 複習中 (Reviewing), or 已掌握 (Mastered).</p>
-            <p>For each recall card, answer from memory, tap 顯示答案 (Show answer), and rate your recall.</p>
-            <ul><li><strong>再練一次 (Again)</strong> lets you repeat the card after the round.</li><li><strong>還不熟 (Still learning)</strong> schedules the card for tomorrow. You can also retry it at the end of this round.</li><li><strong>已記住 (Remembered)</strong> schedules a review at least 3 days later. The interval grows with successful reviews, up to 60 days.</li></ul>
-            <p>When every card in the chapter has a latest rating of Remembered, the chapter moves to Mastered. Rating a card lower moves it back to Reviewing. If 今日到期 (Due today) is empty, try 未練習 (New) or 全部 (All).</p>
+            <p>Checking off a task records what you completed that day. The mastery percentage in Profile measures the share of chapters marked Mastered in this subject. You can set a chapter to New, Learning, or Mastered.</p>
+            <p>For each recall card, answer from memory, tap Show answer, and rate your recall.</p>
+            <ul><li><strong>Again</strong> lets you repeat the card after the round.</li><li><strong>Unsure</strong> schedules the card for tomorrow. You can also retry it at the end of this round.</li><li><strong>Got it</strong> schedules the first review in 3 days. The interval can grow to 60 days. In 1.1, if you review a card early and select Got it again, the original review date stays the same.</li></ul>
+            <p>A chapter becomes Mastered when the most recent rating on every card is Got it. Rating a card lower moves it back to Learning. If Due is empty, try New or All.</p>
           </div>
         </section>
         <section id="en-subjects" aria-labelledby="en-subjects-title">
           <span class="number" aria-hidden="true">05</span>
           <div>
             <h2 id="en-subjects-title">How do I set up another course or exam?</h2>
-            <p>Tap the subject name at the top of 我的. Choose 博士班資格考 (Doctoral qualifying exam), 碩士班入學考 (Master’s entrance exam), or 大學課程 (University course). Enter a subject name. To use the built-in chapters and study plan, enable 沿用策略管理教材 before tapping 建立學習空間 (Create workspace).</p>
-            <p>For a blank subject, add theories and questions from 我的. Each subject keeps its own progress, bookmarks, drafts, and notes. If anything seems to be missing, check which subject is selected.</p>
-            <p>To set an exam date, open 考試設定與備份 (Exam settings and backups) under 我的. Enable 顯示考試倒數 (Exam countdown) and select the date.</p>
+            <p>Tap the subject name at the top of Profile. Choose PhD qualifying exam, Master’s entrance exam, or University course. Enter a subject name. To use the built-in chapters and study plan, enable Include Strategic Management materials before tapping Create subject.</p>
+            <p>For a blank subject, add theories and questions from Profile. Each subject keeps its own progress, bookmarks, drafts, and notes. If anything seems to be missing, check which subject is selected.</p>
+            <p>To set an exam date, open Exam settings and backups under Profile. Enable Show exam countdown and select the date.</p>
           </div>
         </section>
         <section id="en-backups" aria-labelledby="en-backups-title">
@@ -277,7 +292,8 @@
           <div>
             <h2 id="en-backups-title">How do I move my notes and progress to a new phone?</h2>
             <p>Your work is saved on this phone. There is no account sync. Export a backup before you move to a new iPhone or delete the app.</p>
-            <ol><li>On your current iPhone open 我的, then 考試設定與備份 (Settings and Backups). Tap 匯出備份 (Export backup). The unencrypted JSON file includes records and custom materials for all subjects. Choose a secure location you can access later.</li><li>Install Strategic Management on the new phone and make sure you can find the backup in Files. In the same settings screen, tap 還原備份 (Restore backup) and select the file exported by the iPhone app.</li><li>Check the number of subjects. <strong>確認還原 (Confirm restore) replaces all current subjects and records.</strong> To keep existing work, cancel and export it to a separate file first.</li></ol>
+            <ol><li>On your current iPhone open Profile, then Exam settings and backups. Tap Export backup. The unencrypted JSON file includes records and custom materials for all subjects. Choose a secure location you can access later.</li><li>Install Strategic Management on the new phone and make sure you can find the backup in Files. In the same settings screen, tap Restore backup and select the file exported by the iPhone app.</li><li>Check the number of subjects. <strong>Restore replaces all current subjects and records.</strong> To keep existing work, cancel and export it to a separate file first.</li></ol>
+            <p>Restoring a 1.0 backup in 1.1 keeps your current app language.</p>
             <p>If the import fails, check that the file has downloaded completely and has not been edited. For a storage error, check the space available on your iPhone and at the backup destination. If the app cannot read your records, reopen it and keep the existing backup. Deleting the app during troubleshooting can erase your local work.</p>
           </div>
         </section>
@@ -312,8 +328,8 @@
       document.getElementById('brand').textContent = name
       document.title = article.querySelector('h1').textContent + ' · ' + name
       document.querySelector('meta[name="description"]').content = article.querySelector('.hero p').textContent
-      if (requested && anchor === article) window.scrollTo(0, 0)
-      else if (requested) anchor.scrollIntoView()
+      if (requested && anchor !== article) anchor.scrollIntoView()
+      else if (requested || !location.hash) window.scrollTo(0, 0)
     }
     showLanguage()
     window.addEventListener('hashchange', showLanguage)
